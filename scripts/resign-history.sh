@@ -16,7 +16,8 @@
 #                     kept); repeatable, default noreply@anthropic.com (an agent's identity)
 #   --yes             don't ask before pushing
 #   -h, --help        show this help
-# Local main and the branch may be behind the remote (they are moved to the result), but not ahead.
+# Local main and the branch are moved to the result: they may lag the remote branch (a local main
+# fast-forwarded to it is fine) but must not hold unpushed work.
 # Without --report or --push it is a dry run: it rewrites into new objects, verifies them and prints
 # the push plan; no ref, local or remote, changes.
 #
@@ -121,9 +122,19 @@ else
     t=$(git rev-parse "refs/remotes/$REMOTE/$b")
     if [ "$t" != "$OLD_MAIN" ] && git merge-base --is-ancestor "$OLD_MAIN" "$t"; then ahead+=("$b"); fi
   done < <(git for-each-ref --sort=-committerdate --format='%(refname:lstrip=3)' "refs/remotes/$REMOTE/")
+  # A local main that is ahead of the remote one (e.g. fast-forwarded to a session branch) narrows it.
+  narrowed=''
+  lmain=$(git rev-parse -q --verify "refs/heads/$MAIN" || true)
+  if [ ${#ahead[@]} -gt 1 ] && [ -n "$lmain" ] && ! git merge-base --is-ancestor "$lmain" "$OLD_MAIN"; then
+    holding=()
+    for b in "${ahead[@]}"; do
+      if git merge-base --is-ancestor "$lmain" "refs/remotes/$REMOTE/$b"; then holding+=("$b"); fi
+    done
+    if [ ${#holding[@]} -gt 0 ]; then ahead=("${holding[@]}") narrowed=" that holds local $MAIN"; fi
+  fi
   case ${#ahead[@]} in
     0) BRANCH=$MAIN how="no $REMOTE branch is ahead of $MAIN" ;;
-    1) BRANCH=${ahead[0]} how="the only $REMOTE branch ahead of $MAIN" ;;
+    1) BRANCH=${ahead[0]} how="the only $REMOTE branch ahead of $MAIN$narrowed" ;;
     *) die "several $REMOTE branches are ahead of $MAIN (newest first: ${ahead[*]}); pick one with --branch" ;;
   esac
 fi
@@ -140,14 +151,15 @@ copies() {
     <(git log --format='%T %at %s' "$1..$2" | sort))
   [ -z "$missing" ]
 }
-# Local copies are moved to the result, so they may lag their remote but must not hold anything else.
+# Local main and the branch are moved to the result, so everything on them must be on the remote
+# branch: they may lag it (local main fast-forwarded to the branch is fine) or predate an earlier
+# re-signing, but must not hold unpushed work.
 for b in "$MAIN" "$BRANCH"; do
   l=$(git rev-parse -q --verify "refs/heads/$b") || continue
-  r="refs/remotes/$REMOTE/$b"
-  git merge-base --is-ancestor "$l" "$r" && continue
-  copies "$l" "$r" ||
-    die "local $b has commits that $REMOTE/$b lacks; push them, or reset it to $REMOTE/$b, first"
-  ok "local $b predates an earlier re-signing (its commits are on $REMOTE/$b re-signed); it will be moved"
+  git merge-base --is-ancestor "$l" "$OLD_TIP" && continue
+  copies "$l" "$OLD_TIP" ||
+    die "local $b has commits that $REMOTE/$BRANCH lacks; push them to $BRANCH, or reset it to $REMOTE/$b, first"
+  ok "local $b predates an earlier re-signing (its commits are on $REMOTE/$BRANCH re-signed); it will be moved"
 done
 SAME=0
 [ "$BRANCH" = "$MAIN" ] && SAME=1
