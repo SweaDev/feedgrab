@@ -2,19 +2,21 @@
 # Re-signs every commit that isn't signed by your key, keeping trees, messages, authors, committers
 # and their dates (GIT_AUTHOR_DATE, GIT_COMMITTER_DATE) exactly. Then moves `main` to the rewritten
 # branch tip, moves every tag to its rewritten commit (annotated tags keep their message, tagger and
-# date, and are signed), and creates the pending tags from scripts/release-tags.txt.
+# date, and are signed), and creates the pending tags from the branch's scripts/release-tags.txt.
 # The same file lives in feedgrab and Ghostify (scripts/resign-history.sh); keep the copies identical.
 #
 # Usage: scripts/resign-history.sh [options]
 #   --report          list each commit's local signature status (and GitHub's, with gh), change nothing
 #   --push            rewrite, verify, then push main, the branch and the tags (asks first)
-#   --branch NAME     branch to rewrite and fast-forward main to (default: claude/exciting-davinci-lvhp5s)
+#   --branch NAME     branch to rewrite and fast-forward main to; default: the checked-out branch,
+#                     or, on main or a detached HEAD, the only remote branch ahead of main (none: main)
 #   --main NAME       main branch (default: main)
 #   --remote NAME     remote (default: origin)
 #   --fix-identity E  author/committer email to replace with your user.name/user.email (dates
 #                     kept); repeatable, default noreply@anthropic.com (an agent's identity)
 #   --yes             don't ask before pushing
 #   -h, --help        show this help
+# Local main and the branch may be behind the remote (they are moved to the result), but not ahead.
 # Without --report or --push it is a dry run: it rewrites into new objects, verifies them and prints
 # the push plan; no ref, local or remote, changes.
 #
@@ -27,7 +29,7 @@ if [ "${BASH_VERSINFO[0]}" -lt 4 ] || { [ "${BASH_VERSINFO[0]}" -eq 4 ] && [ "${
   exit 1
 fi
 
-BRANCH=claude/exciting-davinci-lvhp5s MAIN=main REMOTE=origin MODE=dry YES=0
+BRANCH='' MAIN=main REMOTE=origin MODE=dry YES=0
 FIX_IDS=(noreply@anthropic.com)
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -38,7 +40,7 @@ while [ $# -gt 0 ]; do
     --remote) REMOTE="$2"; shift 2 ;;
     --fix-identity) FIX_IDS+=("$2"); shift 2 ;;
     --yes) YES=1; shift ;;
-    -h|--help) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -100,19 +102,57 @@ if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
   say "Unshallowing (the whole history is rewritten)"
   git fetch --unshallow "$REMOTE"
 fi
-git fetch --quiet "$REMOTE" "+refs/heads/$MAIN:refs/remotes/$REMOTE/$MAIN" \
-  "+refs/heads/$BRANCH:refs/remotes/$REMOTE/$BRANCH"
+git fetch --quiet --prune "$REMOTE" "+refs/heads/*:refs/remotes/$REMOTE/*"
 git fetch --quiet --tags "$REMOTE"
+git rev-parse -q --verify "refs/remotes/$REMOTE/$MAIN" >/dev/null || die "$REMOTE has no $MAIN"
 OLD_MAIN=$(git rev-parse "refs/remotes/$REMOTE/$MAIN")
+
+# The branch to rewrite: --branch, else the checked-out branch, else the one remote branch ahead of
+# main (so a session's branch is found without naming it), else main itself.
+CURRENT=$(git symbolic-ref -q --short HEAD || true)
+if [ -n "$BRANCH" ]; then
+  how="--branch"
+elif [ -n "$CURRENT" ] && [ "$CURRENT" != "$MAIN" ]; then
+  BRANCH=$CURRENT how="checked out"
+else
+  ahead=()
+  while read -r b; do
+    if [ "$b" = "$MAIN" ] || [ "$b" = HEAD ]; then continue; fi
+    t=$(git rev-parse "refs/remotes/$REMOTE/$b")
+    if [ "$t" != "$OLD_MAIN" ] && git merge-base --is-ancestor "$OLD_MAIN" "$t"; then ahead+=("$b"); fi
+  done < <(git for-each-ref --sort=-committerdate --format='%(refname:lstrip=3)' "refs/remotes/$REMOTE/")
+  case ${#ahead[@]} in
+    0) BRANCH=$MAIN how="no $REMOTE branch is ahead of $MAIN" ;;
+    1) BRANCH=${ahead[0]} how="the only $REMOTE branch ahead of $MAIN" ;;
+    *) die "several $REMOTE branches are ahead of $MAIN (newest first: ${ahead[*]}); pick one with --branch" ;;
+  esac
+fi
+git rev-parse -q --verify "refs/remotes/$REMOTE/$BRANCH" >/dev/null ||
+  die "$BRANCH is not on $REMOTE; push it first (or pick another with --branch)"
 OLD_TIP=$(git rev-parse "refs/remotes/$REMOTE/$BRANCH")
 git merge-base --is-ancestor "$OLD_MAIN" "$OLD_TIP" ||
   die "$REMOTE/$MAIN is not an ancestor of $REMOTE/$BRANCH; merge them first"
-if git rev-parse -q --verify "refs/heads/$BRANCH" >/dev/null &&
-  [ "$(git rev-parse "refs/heads/$BRANCH")" != "$OLD_TIP" ]; then
-  die "local $BRANCH differs from $REMOTE/$BRANCH; push or reset it first"
-fi
+# Whether every commit of $1 missing from $2 has a copy on $2 (same tree, author date and message),
+# as when $1 is a local branch left from before an earlier re-signing.
+copies() {
+  local missing
+  missing=$(comm -23 <(git log --format='%T %at %s' "$2..$1" | sort) \
+    <(git log --format='%T %at %s' "$1..$2" | sort))
+  [ -z "$missing" ]
+}
+# Local copies are moved to the result, so they may lag their remote but must not hold anything else.
+for b in "$MAIN" "$BRANCH"; do
+  l=$(git rev-parse -q --verify "refs/heads/$b") || continue
+  r="refs/remotes/$REMOTE/$b"
+  git merge-base --is-ancestor "$l" "$r" && continue
+  copies "$l" "$r" ||
+    die "local $b has commits that $REMOTE/$b lacks; push them, or reset it to $REMOTE/$b, first"
+  ok "local $b predates an earlier re-signing (its commits are on $REMOTE/$b re-signed); it will be moved"
+done
+SAME=0
+[ "$BRANCH" = "$MAIN" ] && SAME=1
 REMOTE_TAGS=$(git ls-remote --tags "$REMOTE" | awk '$2 !~ /\^\{\}$/ {sub("refs/tags/","",$2); print $2}')
-ok "$MAIN $(git rev-parse --short "$OLD_MAIN"), $BRANCH $(git rev-parse --short "$OLD_TIP")"
+ok "$MAIN $(git rev-parse --short "$OLD_MAIN"), $BRANCH $(git rev-parse --short "$OLD_TIP") ($how)"
 
 mine() { [ -n "$1" ] && grep -qxF "$1" <<<"$MYFPRS"; }
 
@@ -248,7 +288,8 @@ while read -r t; do
 done < <(git for-each-ref --format='%(refname:short)' refs/tags)
 
 PENDING=()
-if [ -f scripts/release-tags.txt ]; then
+# Read from the branch tip, not the work tree, which may be an older main.
+if git show "$OLD_TIP:scripts/release-tags.txt" > "$TMP/release-tags" 2>/dev/null; then
   while read -r t c msg; do
     case "$t" in '' | '#'*) continue ;; esac
     if grep -qxF "$t" <<<"$REMOTE_TAGS"; then continue; fi
@@ -262,7 +303,7 @@ if [ -f scripts/release-tags.txt ]; then
       git rev-parse -q --verify "refs/tags/$t" >/dev/null && TAG_TYPE[$t]=$(git cat-file -t "refs/tags/$t")
       CHANGED_TAGS+=("$t")
     fi
-  done < scripts/release-tags.txt
+  done < "$TMP/release-tags"
 fi
 NEWEST=""
 [ ${#PENDING[@]} -gt 0 ] && NEWEST=$(printf '%s\n' "${PENDING[@]}" | sort -V | tail -1)
@@ -277,7 +318,7 @@ fi
 
 say "Push plan"
 ok "1. $MAIN: $(git rev-parse --short "$OLD_MAIN") → $(git rev-parse --short "$NEW_TIP") (force, with lease)"
-ok "2. $BRANCH: $(git rev-parse --short "$OLD_TIP") → $(git rev-parse --short "$NEW_TIP") (force, with lease)"
+[ "$SAME" = 1 ] || ok "2. $BRANCH: $(git rev-parse --short "$OLD_TIP") → $(git rev-parse --short "$NEW_TIP") (force, with lease)"
 ok "3. ${#BATCH[@]} tag(s) in one push (no workflow runs)"
 [ -n "$NEWEST" ] && ok "4. $NEWEST alone (its release workflow runs)"
 if [ "$MODE" = dry ]; then
@@ -287,7 +328,9 @@ fi
 
 # ---- apply -------------------------------------------------------------------------------------
 if [ "$YES" = 0 ]; then
-  read -r -p "    Rewrite $REMOTE/$MAIN, $REMOTE/$BRANCH and ${#CHANGED_TAGS[@]} tag(s)? Type yes: " answer </dev/tty
+  what="$REMOTE/$MAIN"
+  [ "$SAME" = 1 ] || what="$what, $REMOTE/$BRANCH"
+  read -r -p "    Rewrite $what and ${#CHANGED_TAGS[@]} tag(s)? Type yes: " answer </dev/tty
   [ "$answer" = yes ] || die "stopped"
 fi
 STAMP=$(date +%Y%m%d%H%M%S)
@@ -322,7 +365,8 @@ ok "${#CHANGED_TAGS[@]} tag(s) ready"
 
 say "Pushing"
 git push --force-with-lease="refs/heads/$MAIN:$OLD_MAIN" "$REMOTE" "$NEW_TIP:refs/heads/$MAIN"
-git push --force-with-lease="refs/heads/$BRANCH:$OLD_TIP" "$REMOTE" "$NEW_TIP:refs/heads/$BRANCH"
+[ "$SAME" = 1 ] ||
+  git push --force-with-lease="refs/heads/$BRANCH:$OLD_TIP" "$REMOTE" "$NEW_TIP:refs/heads/$BRANCH"
 if [ ${#BATCH[@]} -gt 0 ]; then
   refs=()
   for t in "${BATCH[@]}"; do refs+=("+refs/tags/$t:refs/tags/$t"); done
@@ -330,8 +374,10 @@ if [ ${#BATCH[@]} -gt 0 ]; then
 fi
 [ -n "$NEWEST" ] && git push "$REMOTE" "+refs/tags/$NEWEST:refs/tags/$NEWEST"
 
-git update-ref "refs/heads/$MAIN" "$NEW_TIP"
-git update-ref "refs/heads/$BRANCH" "$NEW_TIP"
+# Move the local branches; the checked-out one moves with its work tree (same tree, so no changes).
+for b in "$MAIN" "$BRANCH"; do
+  if [ "$b" = "$CURRENT" ]; then git reset --quiet --keep "$NEW_TIP"; else git update-ref "refs/heads/$b" "$NEW_TIP"; fi
+done
 git fetch --quiet "$REMOTE"
 say "Done"
 ok "$MAIN and $BRANCH are $(git rev-parse --short "$NEW_TIP"); other clones: git fetch && git reset --hard $REMOTE/$MAIN"
