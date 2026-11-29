@@ -8,7 +8,7 @@ user-facing API doc.
 
 ## Working with the user
 
-- **Start of every plan or session:** ask 2–5 questions until the intent is clear and you can then
+- **Start of every plan or session:** ask 2–4 questions until the intent is clear and you can then
   work in auto mode without interrupting. The last question is always "Should I ask more
   questions?" with three options: **Yes**, **No**, **Yes (with custom direction)**. Keep asking
   rounds while the answer is Yes. Skip the questions if the instructions are already clear.
