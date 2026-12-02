@@ -265,7 +265,10 @@ Package entry points (`package.json` `exports`): `.` → `src/index.ts`, `./over
   made in a session that pushed only a branch go in `scripts/release-tags.txt` so a later run can
   create them. Run `--report`, then the default dry run, then `--push`. It pushes all moved tags in
   one batch (GitHub runs no workflow for a push of more than three tags) and the newest pending tag
-  alone, and `release.yml` only releases the newest tag that has no release yet.
+  alone, and `release.yml` only releases the newest tag that has no release yet. When only 1–3
+  other tags would be batched (a workflow would run for each), it pushes just the newest pending
+  tag and prints the commands for the rest (`--small-batch manual`, or `m` at its prompt: push all
+  of them by hand).
 - **Builds and releases come only from `main`.** The release workflow refuses a tag whose commit
   is not on `main`.
 - **CI runs per tag, not per commit.** Pushing a `vX.Y.Z` tag that matches `package.json`
