@@ -72,6 +72,7 @@ test('feedgrab/llm, /llm/providers, /server, /overlay, /page, /article', () => {
   expect(typeof overlay.openOverlay).toBe('function');
   expect(typeof overlay.pickElement).toBe('function');
   expect(typeof overlay.createHighlighter).toBe('function');
+  expect(typeof overlay.overlayItem).toBe('function');
   expect(overlay.DARK_THEME.colorScheme).toBe('dark');
   expect(overlay.DEFAULT_THEME.colors.feed).toBe('#2563eb');
 });
