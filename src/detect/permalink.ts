@@ -1,3 +1,4 @@
+import { elementChildren } from '../env/dom';
 import { evaluateSelector } from '../selector/evaluate';
 import { cssEscape } from '../selector/generate';
 import { stableClasses } from '../signature/classes';
@@ -154,7 +155,7 @@ function selectorCandidates(root: Element, a: Element): string[] {
     if (!parent) break;
     const tag = n.localName;
     const nth =
-      Array.from(parent.children)
+      elementChildren(parent)
         .filter((c) => c.localName === tag)
         .indexOf(n) + 1;
     steps.unshift(`${tag}:nth-of-type(${nth})`);
