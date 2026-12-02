@@ -92,7 +92,7 @@ Spec: `spec/SPEC-02.md`. Plan: `spec/PLAN-02.md` (cited by section). Notes: `spe
 
 ## Phase P — Item overlays (v0.9.0)
 
-- [ ] **T55 — `overlayItem`: a host's layer inside an item**
+- [x] **T55 — `overlayItem`: a host's layer inside an item**
   - Depends: T54
   - Read: NOTES-02 T55
   - Files: `src/env/dom.ts`, `src/signature/signature.ts`, `src/detect/{candidate,skeleton,inspect,structure,permalink,score}.ts`, `src/selector/generate.ts`, `src/feed/{sample,observer}.ts`, `src/content/fields.ts`, `src/overlay/{item-overlay,index}.ts`, `tests/unit/overlay/item-overlay.test.ts`, `tests/unit/api.test.ts`, `tests/e2e/item-overlay.spec.ts`
