@@ -1,4 +1,4 @@
-import { getWindow } from '../env/dom';
+import { getWindow, isOverlayHost } from '../env/dom';
 import { timers } from '../env/timers';
 import type { FeedItemImpl } from './feed-item';
 import type { FeedState, UnifiedFeedImpl } from './unified-feed';
@@ -9,6 +9,13 @@ type Watch = {
   lostTimer: unknown;
   lostEmitted: boolean;
 };
+
+/** A record that only adds or removes overlay hosts (UI feedgrab put on the page). */
+function overlayOnly(r: MutationRecord): boolean {
+  if (r.type !== 'childList') return false;
+  const nodes = [...Array.from(r.addedNodes), ...Array.from(r.removedNodes)];
+  return nodes.length > 0 && nodes.every(isOverlayHost);
+}
 
 /** True when live observation is possible for a document. */
 export function canObserve(doc: Document): boolean {
@@ -62,7 +69,7 @@ export class FeedObserver {
 
   private onRecords(records: MutationRecord[]): void {
     if (this.stopped) return;
-    this.records.push(...records);
+    this.records.push(...records.filter((r) => !overlayOnly(r)));
     if (this.scheduled) return;
     this.scheduled = true;
     timers.queueMicrotask(() => this.processBatch());
