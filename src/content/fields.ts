@@ -1,3 +1,4 @@
+import { isOverlayHost } from '../env/dom';
 import { normalizeText } from '../env/text';
 import { evaluateSelector } from '../selector/evaluate';
 import type { FieldName, FieldRule, ImageInfo } from '../types';
@@ -95,7 +96,7 @@ export function cleanHtml(el: Element, base: string): string | undefined {
   const copy = el.cloneNode(true) as Element;
   const walk = (node: Element) => {
     for (const child of Array.from(node.children)) {
-      if (DROP.has(child.localName)) {
+      if (DROP.has(child.localName) || isOverlayHost(child)) {
         child.remove();
         continue;
       }
