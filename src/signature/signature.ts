@@ -1,3 +1,4 @@
+import { elementChildren } from '../env/dom';
 import { hashString } from '../env/hash';
 import { stableClasses } from './classes';
 
@@ -7,7 +8,7 @@ export function sigL1(el: Element): string {
 }
 
 function childTags(el: Element): string[] {
-  return Array.from(el.children)
+  return elementChildren(el)
     .slice(0, 12)
     .map((c) => c.tagName.toUpperCase())
     .sort();
