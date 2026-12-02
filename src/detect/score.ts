@@ -1,4 +1,4 @@
-import { getWindow, hasLayout } from '../env/dom';
+import { elementChildren, getWindow, hasLayout, OVERLAY_ATTR } from '../env/dom';
 import { textLength } from '../env/text';
 import { sigL2 } from '../signature/signature';
 import type { Features } from '../types';
@@ -75,7 +75,7 @@ export function computeFeatures(
 
   const f: Features = {
     count: Math.min(1, Math.log2(Math.max(n, 1)) / Math.log2(50)),
-    coverage: container.children.length ? n / container.children.length : 0,
+    coverage: elementChildren(container).length ? n / elementChildren(container).length : 0,
     text: textScore(medText),
     links: fraction(items, (el) => links(el) > 0),
     media: fraction(
@@ -83,7 +83,10 @@ export function computeFeatures(
       (el) => el.matches(MEDIA_SELECTOR) || !!el.querySelector(MEDIA_SELECTOR),
     ),
     shape: n ? modeCount / n : 0,
-    depth: Math.min(1, median(items.map((el) => el.querySelectorAll('*').length)) / 8),
+    depth: Math.min(
+      1,
+      median(items.map((el) => el.querySelectorAll(`:not([${OVERLAY_ATTR}])`).length)) / 8,
+    ),
     navPenalty,
   };
   if (hasLayout(doc)) {
