@@ -1,3 +1,4 @@
+import { elementChildren } from '../env/dom';
 import { normalizeText } from '../env/text';
 import { evaluateSelector } from '../selector/evaluate';
 import { cssEscape } from '../selector/generate';
@@ -73,7 +74,7 @@ export function selectorCandidates(root: Element, el: Element): string[] {
   for (let n: Element | null = el; n && n !== root; n = n.parentElement) {
     const parent: Element | null = n.parentElement;
     if (!parent) break;
-    const same = Array.from(parent.children).filter((c) => c.localName === n?.localName);
+    const same = elementChildren(parent).filter((c) => c.localName === n?.localName);
     steps.unshift(`${n.localName}:nth-of-type(${same.indexOf(n) + 1})`);
   }
   if (steps.length) out.push(`:scope > ${steps.join(' > ')}`);
