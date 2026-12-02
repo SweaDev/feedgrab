@@ -99,7 +99,7 @@ Spec: `spec/SPEC-02.md`. Plan: `spec/PLAN-02.md` (cited by section). Notes: `spe
   - Do: append a marked shadow-root host to an item, aligned to its border box; every place feedgrab reads children, samples, field HTML, the depth feature and the observer skips such hosts.
   - Accept: the layer matches the item's box before and right after a scroll and sits under a fixed header (e2e); signatures, detection, samples and feed events are the same with layers on every item.
   - Commit: `feat(overlay): overlayItem, a host layer inside an item (T55)`
-- [ ] **T56 — Docs and version 0.9.0**
+- [x] **T56 — Docs and version 0.9.0**
   - Files: `README.md`, `package.json`, `src/index.ts`, `tests/unit/smoke.test.ts`
   - Accept: full Definition of Done; tag `v0.9.0`.
   - Commit: `chore: version 0.9.0`
