@@ -1,0 +1,77 @@
+import { expect, test } from 'bun:test';
+import { detectFeeds } from '../../../src/detect/detect';
+import { captureSample } from '../../../src/feed/sample';
+import { openFeed } from '../../../src/feed/unified-feed';
+import { overlayItem } from '../../../src/overlay/item-overlay';
+import { createProfile } from '../../../src/profile/profile';
+import { sigL2 } from '../../../src/signature/signature';
+import { loadFixture } from '../../helpers/dom';
+import { domSnapshot } from '../../helpers/snapshot';
+
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+async function socialFeed(live = false) {
+  const doc = loadFixture('social-feed');
+  const feeds = await detectFeeds(doc);
+  const feed = openFeed(doc, createProfile({ url: doc.URL, feeds }), { live });
+  return { doc, feeds, feed };
+}
+
+test('appends one marked host with an open shadow root; remove leaves the page as it was', async () => {
+  const { doc, feed } = await socialFeed();
+  const before = domSnapshot(doc);
+  const el = feed.items()[0]!.element;
+  const o = overlayItem(el, { attr: 'data-my-veil' });
+  expect(el.lastElementChild).toBe(o.host);
+  expect(o.host.hasAttribute('data-feedgrab-overlay')).toBe(true);
+  expect(o.host.hasAttribute('data-my-veil')).toBe(true);
+  expect(o.host.shadowRoot).toBe(o.root);
+  expect(o.host.style.position).toBe('absolute');
+  expect(o.host.style.pointerEvents).toBe('none');
+  o.remove();
+  expect(domSnapshot(doc)).toBe(before);
+});
+
+test('sync puts back a layer the page dropped; not after remove', async () => {
+  const { feed } = await socialFeed();
+  const el = feed.items()[1]!.element;
+  const o = overlayItem(el);
+  o.host.remove();
+  o.sync();
+  expect(o.host.parentNode === el).toBe(true);
+  o.remove();
+  o.sync();
+  expect(o.host.isConnected).toBe(false);
+});
+
+test('feedgrab never reads overlay hosts as feed content', async () => {
+  const { doc, feeds, feed } = await socialFeed();
+  const items = feed.items();
+  const sigs = items.map((i) => sigL2(i.element));
+  const sample = captureSample(doc, feeds[0]!);
+  for (const i of items) overlayItem(i.element);
+  expect(items.map((i) => sigL2(i.element))).toEqual(sigs);
+  expect(await detectFeeds(doc)).toEqual(feeds);
+  expect(captureSample(doc, feeds[0]!)).toBe(sample);
+  expect(items[0]!.content().html ?? '').not.toContain('data-feedgrab-overlay');
+});
+
+test('adding or removing overlays emits no feed events', async () => {
+  const { feed } = await socialFeed(true);
+  await tick();
+  const events: string[] = [];
+  feed.on('item:added', (i) => {
+    events.push(`added:${i.id}`);
+  });
+  feed.on('item:updated', (i) => {
+    events.push(`updated:${i.id}`);
+  });
+  feed.on('item:removed', (i) => {
+    events.push(`removed:${i.id}`);
+  });
+  const layers = feed.items().map((i) => overlayItem(i.element));
+  await tick();
+  for (const l of layers) l.remove();
+  await tick();
+  expect(events).toEqual([]);
+});
