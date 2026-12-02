@@ -1,3 +1,4 @@
+import { elementChildren } from '../env/dom';
 import { containerSelector, itemSelector } from '../selector/generate';
 import { isStableToken, stableClasses } from '../signature/classes';
 import { sigL1 } from '../signature/signature';
@@ -66,7 +67,7 @@ function renderNode(el: Element, level: number, o: Required<SkeletonOptions>, ou
   const text = directText(el, o.textSample);
   out.push(`${'  '.repeat(level + 1)}<${parts.join(' ')}>${text ? ` "${text}"` : ''}`);
   if (level + 1 >= o.depth) return;
-  const children = Array.from(el.children);
+  const children = elementChildren(el);
   for (const c of children.slice(0, o.maxChildren)) renderNode(c, level + 1, o, out);
   if (children.length > o.maxChildren) {
     out.push(`${'  '.repeat(level + 2)}…+${children.length - o.maxChildren}`);
