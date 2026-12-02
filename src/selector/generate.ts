@@ -1,3 +1,4 @@
+import { elementChildren } from '../env/dom';
 import { isStableClass, isStableToken, stableClasses } from '../signature/classes';
 import type { Selector } from '../types';
 
@@ -73,7 +74,7 @@ function uniqueIn(doc: Document, sel: string, el: Element): boolean {
 
 function nthChild(el: Element): string {
   const parent = el.parentElement;
-  const index = parent ? Array.from(parent.children).indexOf(el) + 1 : 1;
+  const index = parent ? elementChildren(parent).indexOf(el) + 1 : 1;
   return `${el.tagName.toLowerCase()}:nth-child(${index})`;
 }
 
@@ -81,7 +82,7 @@ function nthChild(el: Element): string {
 function levelSelector(el: Element): string {
   const parent = el.parentElement;
   if (!parent) return el.tagName.toLowerCase();
-  const siblings = Array.from(parent.children);
+  const siblings = elementChildren(parent);
   for (const cand of simpleCandidates(el)) {
     try {
       if (siblings.filter((s) => s.matches(cand)).length === 1) return cand;
@@ -162,7 +163,7 @@ export function itemSelector(container: Element, items: Element[]): Selector {
   if (!direct) return { type: 'css', value: `:scope ${tag}${classes}` };
   const s1 = `:scope > ${tag}`;
   const set = new Set(items);
-  const extra = Array.from(container.children).filter(
+  const extra = elementChildren(container).filter(
     (c) => c.tagName.toLowerCase() === tag && !set.has(c),
   );
   if (extra.length <= 0.5 * items.length || !classes) return { type: 'css', value: s1 };
