@@ -62,8 +62,9 @@ Wiring: `feed/feed-item.ts` gets `content()` (cached per element, like `text()`)
 | v0.6.0 | §1, `url`, `providers`, `media`, `fields`, `score`, `kind`, `extract`, `FeedItem.content()`, schema, fixtures, `generateSelector`, `checkDescriptor` |
 | v0.7.0 | `describeFeed`/`suggestFields`, §3, §4 samples, structure coverage, overlay highlighter export, color scheme and badge |
 | v0.8.0 | `feedgrab/page` with `describePage`, `feedgrab/article` with `extractArticle` (NOTES-02 T52, T53) |
+| v0.9.0 | `feedgrab/overlay`: `overlayItem` (NOTES-02 T55) |
 
 ## Public API
-v1 exports (README API table) plus: `describeFeed`, `suggestFields`, `resolveProvider`, `registerProvider`, `generateSelector`, `checkDescriptor`, `structureCoverage`, `partCoverage`; `feedgrab/overlay`: `createHighlighter`, `DARK_THEME`; `feedgrab/page`: `describePage`; `feedgrab/article`: `extractArticle`. Types: §1 types, `FieldSummary`, `FieldCandidate`, `FeedDescription`, `MediaProvider`, `DescriptorCheck`, `Article`.
+v1 exports (README API table) plus: `describeFeed`, `suggestFields`, `resolveProvider`, `registerProvider`, `generateSelector`, `checkDescriptor`, `structureCoverage`, `partCoverage`; `feedgrab/overlay`: `createHighlighter`, `DARK_THEME`, `overlayItem`; `feedgrab/page`: `describePage`; `feedgrab/article`: `extractArticle`. Types: §1 types, `FieldSummary`, `FieldCandidate`, `FeedDescription`, `MediaProvider`, `DescriptorCheck`, `Article`, `ItemOverlay`.
 
 ## Decisions
