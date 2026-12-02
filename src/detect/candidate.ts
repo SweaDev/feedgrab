@@ -1,11 +1,11 @@
-import { IGNORED_TAGS } from '../env/dom';
+import { elementChildren, IGNORED_TAGS } from '../env/dom';
 import { isSameKind, sigL1 } from '../signature/signature';
 
 export type { Candidate, Features } from '../types';
 
 /** Element children that may be items (ignored tags removed). */
 export function itemChildren(el: Element): Element[] {
-  return Array.from(el.children).filter((c) => !IGNORED_TAGS.has(c.tagName));
+  return elementChildren(el).filter((c) => !IGNORED_TAGS.has(c.tagName));
 }
 
 /**
