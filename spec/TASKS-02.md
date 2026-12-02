@@ -89,3 +89,17 @@ Spec: `spec/SPEC-02.md`. Plan: `spec/PLAN-02.md` (cited by section). Notes: `spe
   - Files: `README.md`, `package.json`, `src/index.ts`, `tests/unit/smoke.test.ts`
   - Accept: full Definition of Done; tag `v0.8.0`.
   - Commit: `chore: version 0.8.0`
+
+## Phase P — Item overlays (v0.9.0)
+
+- [ ] **T55 — `overlayItem`: a host's layer inside an item**
+  - Depends: T54
+  - Read: NOTES-02 T55
+  - Files: `src/env/dom.ts`, `src/signature/signature.ts`, `src/detect/{candidate,skeleton,inspect,structure,permalink,score}.ts`, `src/selector/generate.ts`, `src/feed/{sample,observer}.ts`, `src/content/fields.ts`, `src/overlay/{item-overlay,index}.ts`, `tests/unit/overlay/item-overlay.test.ts`, `tests/unit/api.test.ts`, `tests/e2e/item-overlay.spec.ts`
+  - Do: append a marked shadow-root host to an item, aligned to its border box; every place feedgrab reads children, samples, field HTML, the depth feature and the observer skips such hosts.
+  - Accept: the layer matches the item's box before and right after a scroll and sits under a fixed header (e2e); signatures, detection, samples and feed events are the same with layers on every item.
+  - Commit: `feat(overlay): overlayItem, a host layer inside an item (T55)`
+- [ ] **T56 — Docs and version 0.9.0**
+  - Files: `README.md`, `package.json`, `src/index.ts`, `tests/unit/smoke.test.ts`
+  - Accept: full Definition of Done; tag `v0.9.0`.
+  - Commit: `chore: version 0.9.0`
