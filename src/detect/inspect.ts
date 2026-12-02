@@ -1,4 +1,4 @@
-import { hasLayout } from '../env/dom';
+import { elementChildren, hasLayout } from '../env/dom';
 import { FeedgrabError } from '../errors';
 import { evaluateSelector, resolveItems } from '../selector/evaluate';
 import { containerSelector, itemSelector } from '../selector/generate';
@@ -17,7 +17,7 @@ export function inspectFromElement(el: Element, opts: { minItems?: number } = {}
   const body = el.ownerDocument.body;
   for (let a: Element = el; a.parentElement && a !== body; a = a.parentElement) {
     const parent = a.parentElement;
-    const items = Array.from(parent.children).filter((s) => s === a || isSameKind(s, a));
+    const items = elementChildren(parent).filter((s) => s === a || isSameKind(s, a));
     if (items.length >= minItems) {
       const c = scoreContainer(parent, items, hasLayout(el.ownerDocument));
       return descriptorFromCandidate(c, 'inspect');
