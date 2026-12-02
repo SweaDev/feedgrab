@@ -8,9 +8,17 @@ export function isElement(n: unknown): n is Element {
   return typeof n === 'object' && n !== null && (n as Node).nodeType === 1;
 }
 
-/** Element children as an array. */
+/** Attribute marking a node feedgrab added to the page for its UI (never part of a feed). */
+export const OVERLAY_ATTR = 'data-feedgrab-overlay';
+
+/** True for an overlay host feedgrab added (`openOverlay`, `overlayItem`). */
+export function isOverlayHost(n: unknown): boolean {
+  return isElement(n) && n.hasAttribute(OVERLAY_ATTR);
+}
+
+/** Element children as an array, without overlay hosts (they are never page content). */
 export function elementChildren(el: Element): Element[] {
-  return Array.from(el.children);
+  return Array.from(el.children).filter((c) => !c.hasAttribute(OVERLAY_ATTR));
 }
 
 const layoutCache = new WeakMap<Document, boolean>();
