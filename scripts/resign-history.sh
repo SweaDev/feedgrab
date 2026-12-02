@@ -14,7 +14,10 @@
 #   --remote NAME     remote (default: origin)
 #   --fix-identity E  author/committer email to replace with your user.name/user.email (dates
 #                     kept); repeatable, default noreply@anthropic.com (an agent's identity)
-#   --yes             don't ask before pushing
+#   --small-batch M   when 1-3 tags besides the newest pending one would be batched (GitHub would
+#                     run a workflow for each): last = push only the newest pending tag (default),
+#                     manual = push no tags; either way the commands for the rest are printed
+#   --yes             don't ask before pushing (the small-batch choice takes its default)
 #   -h, --help        show this help
 # Local main and the branch are moved to the result: they may lag the remote branch (a local main
 # fast-forwarded to it is fine) but must not hold unpushed work.
@@ -22,15 +25,15 @@
 # the push plan; no ref, local or remote, changes.
 #
 # Only the newest pending tag runs a release workflow: GitHub creates no push events when more than
-# three tags are pushed at once, so every other moved or created tag goes in one batch (refused if
-# that batch would have 1-3 tags), and the newest pending tag is pushed alone afterwards.
+# three tags are pushed at once, so every other moved or created tag goes in one batch, and the
+# newest pending tag is pushed alone afterwards. A batch of 1-3 tags isn't pushed (see --small-batch).
 set -euo pipefail
 if [ "${BASH_VERSINFO[0]}" -lt 4 ] || { [ "${BASH_VERSINFO[0]}" -eq 4 ] && [ "${BASH_VERSINFO[1]}" -lt 4 ]; }; then
   echo "bash 4.4+ is needed (macOS: brew install bash, then run it with that bash)" >&2
   exit 1
 fi
 
-BRANCH='' MAIN=main REMOTE=origin MODE=dry YES=0
+BRANCH='' MAIN=main REMOTE=origin MODE=dry YES=0 SMALL_BATCH=''
 FIX_IDS=(noreply@anthropic.com)
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -40,8 +43,9 @@ while [ $# -gt 0 ]; do
     --main) MAIN="$2"; shift 2 ;;
     --remote) REMOTE="$2"; shift 2 ;;
     --fix-identity) FIX_IDS+=("$2"); shift 2 ;;
+    --small-batch) SMALL_BATCH="$2"; shift 2 ;;
     --yes) YES=1; shift ;;
-    -h|--help) sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -324,14 +328,36 @@ for t in "${CHANGED_TAGS[@]}"; do [ "$t" = "$NEWEST" ] || BATCH+=("$t"); done
 for t in $(printf '%s\n' "${CHANGED_TAGS[@]}" | sort -V); do
   ok "$t → $(git rev-parse --short "${TAG_TARGET[$t]}") (${TAG_TYPE[$t]}$([ "$t" = "$NEWEST" ] && echo ', pushed alone: runs its release'))"
 done
+# A batch of 1-3 tags would run a workflow for each: hold it back, and push the newest pending tag
+# alone (last) or nothing (manual); the held tags are printed to push by hand.
+HELD=()
 if [ ${#BATCH[@]} -ge 1 ] && [ ${#BATCH[@]} -le 3 ]; then
-  die "only ${#BATCH[@]} tag(s) to batch; GitHub would run a workflow for each. Push them by hand after checking their release.yml."
+  HELD=("${BATCH[@]}")
+  BATCH=()
+  if [ -z "$SMALL_BATCH" ] && [ "$MODE" = push ] && [ "$YES" = 0 ]; then
+    if [ -n "$NEWEST" ]; then
+      read -r -p "    ${#HELD[@]} other tag(s) can't be batched. Push only $NEWEST [L], or push the tags by hand [m]? " answer </dev/tty
+    else
+      answer=m
+    fi
+    case "${answer,,}" in '' | l | last) SMALL_BATCH=last ;; m | manual) SMALL_BATCH=manual ;; *) die "stopped" ;; esac
+  fi
+  SMALL_BATCH=${SMALL_BATCH:-last}
+  if [ "$SMALL_BATCH" = manual ] && [ -n "$NEWEST" ]; then
+    HELD+=("$NEWEST")
+    NEWEST=""
+  fi
 fi
+case "${SMALL_BATCH:-last}" in last | manual) ;; *) die "--small-batch takes last or manual" ;; esac
 
 say "Push plan"
 ok "1. $MAIN: $(git rev-parse --short "$OLD_MAIN") → $(git rev-parse --short "$NEW_TIP") (force, with lease)"
 [ "$SAME" = 1 ] || ok "2. $BRANCH: $(git rev-parse --short "$OLD_TIP") → $(git rev-parse --short "$NEW_TIP") (force, with lease)"
-ok "3. ${#BATCH[@]} tag(s) in one push (no workflow runs)"
+if [ ${#HELD[@]} -gt 0 ]; then
+  ok "3. $(printf '%s\n' "${HELD[@]}" | sort -V | paste -sd ' ' -) held back (a push of 1-3 tags runs a workflow for each): push by hand"
+else
+  ok "3. ${#BATCH[@]} tag(s) in one push (no workflow runs)"
+fi
 [ -n "$NEWEST" ] && ok "4. $NEWEST alone (its release workflow runs)"
 if [ "$MODE" = dry ]; then
   say "Dry run: nothing changed. Run again with --push to apply."
@@ -394,3 +420,10 @@ git fetch --quiet "$REMOTE"
 say "Done"
 ok "$MAIN and $BRANCH are $(git rev-parse --short "$NEW_TIP"); other clones: git fetch && git reset --hard $REMOTE/$MAIN"
 ok "undo: git push --force $REMOTE $BACKUP/heads/$MAIN:refs/heads/$MAIN (and the tags under $BACKUP/tags)"
+if [ ${#HELD[@]} -gt 0 ]; then
+  say "Tags not pushed"
+  ok "Each push runs its release.yml, which releases only a tag that has no release yet:"
+  for t in $(printf '%s\n' "${HELD[@]}" | sort -V); do
+    ok "git push --force $REMOTE refs/tags/$t:refs/tags/$t"
+  done
+fi
