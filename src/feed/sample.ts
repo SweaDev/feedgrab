@@ -1,6 +1,7 @@
 import { compareDocumentOrder } from '../detect/candidate';
 import { linkBySelector } from '../detect/permalink';
 import { findReferenceItem, matchStructure } from '../detect/structure';
+import { elementChildren, isOverlayHost } from '../env/dom';
 import { resolveContainers, resolveItems } from '../selector/evaluate';
 import { isStableClass } from '../signature/classes';
 import type { FeedDescriptor, SampleOptions } from '../types';
@@ -89,6 +90,7 @@ function deep(out: Document, el: Element, mode: Mode): Element {
   const copy = shell(out, el, mode);
   if (EMPTY.has(el.localName)) return copy;
   for (const n of Array.from(el.childNodes)) {
+    if (isOverlayHost(n)) continue;
     if (n.nodeType === 1) copy.append(deep(out, n as Element, mode));
     else if (n.nodeType === 3) {
       const t = text(out, n.nodeValue ?? '', mode.maxText);
@@ -104,7 +106,7 @@ function deep(out: Document, el: Element, mode: Mode): Element {
  */
 function paths(out: Document, el: Element, targets: Element[], mode: Mode): Element {
   const copy = shell(out, el, mode);
-  const children = Array.from(el.children);
+  const children = elementChildren(el);
   let last = -1;
   children.forEach((c, i) => {
     if (targets.some((t) => c === t || c.contains(t))) last = i;
