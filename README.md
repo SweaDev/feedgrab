@@ -25,8 +25,8 @@ Feedgrab is not published to npm yet. Each [GitHub release](https://github.com/S
 has a prebuilt package tarball attached. Install it by URL with any package manager:
 
 ```sh
-bun add https://github.com/SweaDev/feedgrab/releases/download/v0.8.0/feedgrab-0.8.0.tgz
-# or: npm i https://github.com/SweaDev/feedgrab/releases/download/v0.8.0/feedgrab-0.8.0.tgz
+bun add https://github.com/SweaDev/feedgrab/releases/download/v0.9.0/feedgrab-0.9.0.tgz
+# or: npm i https://github.com/SweaDev/feedgrab/releases/download/v0.9.0/feedgrab-0.9.0.tgz
 ```
 
 To upgrade, install the tarball URL of a newer release. Installing straight from the repository
@@ -50,7 +50,7 @@ Optional peer dependencies, install only what you use:
 | Import | Contents |
 |---|---|
 | `feedgrab` | Core: detection, profiles, unified feed, removal helpers, `createLlmProxy` |
-| `feedgrab/overlay` | `openOverlay`, `pickElement`, `createHighlighter`, `DEFAULT_THEME`, `DARK_THEME`, `themeToCss` |
+| `feedgrab/overlay` | `openOverlay`, `pickElement`, `createHighlighter`, `overlayItem`, `DEFAULT_THEME`, `DARK_THEME`, `themeToCss` |
 | `feedgrab/server` | `parseHtml`, `disposeDocument` (happy-dom) |
 | `feedgrab/llm` | `handleLlmRequest`, `createModel`, `createModelFromEnv`, `readEnvConfig` |
 | `feedgrab/llm/providers` | `allProviders` (statically imports the four provider packages) |
@@ -242,6 +242,7 @@ disposeDocument(doc);
 | `openOverlay(doc, proposals, opts?)` | overlay | Confirm/edit UI with a draggable, collapsible panel (`title`, `position`, `onMove`); resolves with a `SiteProfile`. |
 | `pickElement(doc, { filter?, signal? })` | overlay | Let the user click an element. |
 | `createHighlighter(doc, layer)` | overlay | Outline page elements from a host's own shadow-root layer (`set`, `refresh`, `destroy`), without touching them. |
+| `overlayItem(el, { attr? })` | overlay | A host's own shadow-root layer inside an item (`host`, `root`, `sync`, `remove`): it covers the item, scrolls with it, stays under the page's headers and menus, and ignores the pointer. feedgrab never reads it as content. |
 | `DEFAULT_THEME` / `DARK_THEME` / `themeToCss(theme)` | overlay | Light and dark overlay themes, and the `--fd-*` CSS of a theme. |
 | `describePage(doc, url)` | page | An item's own page as `ItemContent` plus `url` (canonical), `siteName` and `oembedUrl`: kind, title, author, date, text, images and playable media from JSON-LD, Open Graph/Twitter cards, page `video`/`audio`/PDF embeds and known providers. Never fetches. |
 | `extractArticle(doc)` | article | The main article (`{ title, byline, siteName, html, text, excerpt, publishedAt }`) via Readability on a copy, or null. `html` is not sanitized. |
@@ -312,7 +313,9 @@ fixed or sticky site header) and outlines it briefly.
 
 Detection, the overlay, iteration, and `ingest` never change the page DOM. The test suite checks this
 on every fixture by comparing DOM snapshots. The page changes only when **you** call
-`removeItem`/`removeParts`, and `dispose({ restore: true })` undoes those removals.
+`removeItem`/`removeParts`, and `dispose({ restore: true })` undoes those removals, or
+`overlayItem`, whose layer (a `<div data-feedgrab-overlay>`) feedgrab skips everywhere it reads
+items and `remove()` takes away.
 
 ## Development
 
