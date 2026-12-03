@@ -18,7 +18,7 @@ Spec: `spec/SPEC-03.md`. Plan: `spec/PLAN-03.md` (cited by section). Notes: `spe
 
 ## Phase R — Stale heads (v0.11.0)
 
-- [ ] **T59 — `describePage` ignores a stale head**
+- [x] **T59 — `describePage` ignores a stale head**
   - Depends: T57
   - Read: PLAN §4
   - Files: `src/types.ts`, `src/content/page.ts`, `src/content/page-item.ts`, `tests/unit/content/page.test.ts`, `tests/unit/content/page-item.test.ts`
