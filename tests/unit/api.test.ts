@@ -67,7 +67,7 @@ test('feedgrab/llm, /llm/providers, /server, /overlay, /page, /article', () => {
     'openrouter',
   ]);
   expect(valueKeys(server)).toEqual(['disposeDocument', 'parseHtml']);
-  expect(valueKeys(page)).toEqual(['describePage']);
+  expect(valueKeys(page)).toEqual(['describePage', 'describePageItem']);
   expect(valueKeys(article)).toEqual(['extractArticle']);
   expect(typeof overlay.openOverlay).toBe('function');
   expect(typeof overlay.pickElement).toBe('function');
