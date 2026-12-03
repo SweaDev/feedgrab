@@ -368,6 +368,22 @@ while read -r t; do
   CHANGED_TAGS+=("$t")
 done < <(git for-each-ref --format='%(refname:short)' refs/tags)
 
+# A commit a listed tag was made at may have been re-signed by an earlier run that held the tag
+# back: find its copy on the branch, which keeps its tree, dates and message.
+declare -A SAME_AS
+SAME_AS_READ=0
+same_key() { git log -1 --date=raw --format='%T|%ad|%cd|%s' "$1"; }
+on_branch() { # on_branch <commit>: the branch commit it is, or its re-signed copy
+  [ -n "${MAP[$1]:-}" ] && { echo "$1"; return; }
+  if [ "$SAME_AS_READ" = 0 ]; then
+    SAME_AS_READ=1
+    while IFS= read -r line; do SAME_AS[${line#*|}]=${line%%|*}; done \
+      < <(git log --date=raw --format='%H|%T|%ad|%cd|%s' "$OLD_TIP")
+  fi
+  local c=${SAME_AS[$(same_key "$1")]:-}
+  [ -n "$c" ] && echo "$c"
+}
+
 PENDING=()
 # Read from the branch tip, not the work tree, which may be an older main.
 if git show "$OLD_TIP:scripts/release-tags.txt" > "$TMP/release-tags" 2>/dev/null; then
@@ -375,13 +391,20 @@ if git show "$OLD_TIP:scripts/release-tags.txt" > "$TMP/release-tags" 2>/dev/nul
     case "$t" in '' | '#'*) continue ;; esac
     if grep -qxF "$t" <<<"$REMOTE_TAGS"; then continue; fi
     c=$(git rev-parse -q --verify "$c^{commit}") || die "release-tags.txt: commit of $t not found"
-    [ -n "${MAP[$c]:-}" ] || die "release-tags.txt: $t points outside $BRANCH"
+    b=$(on_branch "$c") || die "release-tags.txt: $t points outside $BRANCH ($(git log -1 --format='%h %s' "$c"))"
     PENDING+=("$t")
     PENDING_MSG[$t]=$msg
     if [ -z "${TAG_TARGET[$t]:-}" ]; then
-      TAG_TARGET[$t]=${MAP[$c]}
+      TAG_TARGET[$t]=${MAP[$b]}
       TAG_TYPE[$t]=new
-      git rev-parse -q --verify "refs/tags/$t" >/dev/null && TAG_TYPE[$t]=$(git cat-file -t "refs/tags/$t")
+      if git rev-parse -q --verify "refs/tags/$t" >/dev/null; then
+        TAG_TYPE[$t]=$(git cat-file -t "refs/tags/$t")
+        # Already made at its commit and signed (by an earlier run that held it back): push it as is.
+        if [ "$(git rev-parse "refs/tags/$t^{commit}")" = "${TAG_TARGET[$t]}" ] &&
+          { [ "${TAG_TYPE[$t]}" = commit ] || good "refs/tags/$t" tag; }; then
+          TAG_TYPE[$t]=push
+        fi
+      fi
       CHANGED_TAGS+=("$t")
     fi
   done < "$TMP/release-tags"
