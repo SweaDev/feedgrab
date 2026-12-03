@@ -28,6 +28,9 @@
 # three tags are pushed at once, so every other moved or created tag goes in one batch, and the
 # newest pending tag is pushed alone afterwards. A batch of 1-3 tags isn't pushed (see --small-batch).
 set -euo pipefail
+# Any failure that set -e turns into an exit says where; die() explains the expected ones itself.
+set -E
+trap 'rc=$?; if [ "$BASH_SUBSHELL" = 0 ]; then printf "\033[31merror:\033[0m line %s: %s (exit %s)\n" "$LINENO" "$BASH_COMMAND" "$rc" >&2; fi' ERR
 if [ "${BASH_VERSINFO[0]}" -lt 4 ] || { [ "${BASH_VERSINFO[0]}" -eq 4 ] && [ "${BASH_VERSINFO[1]}" -lt 4 ]; }; then
   echo "bash 4.4+ is needed (macOS: brew install bash, then run it with that bash)" >&2
   exit 1
