@@ -45,14 +45,14 @@ feedgrab should own.
 `scripts/setup-env.sh` sets up a machine for both repos. It is idempotent, so run it in any new or
 existing VM, container or computer. It installs the tools and Bun, finds or clones `../ghostify`, and
 runs `bun install`. `--playwright` also installs the Playwright browsers. It takes the git name
-and email from `GIT_AUTHOR_*` (or asks), and asks whether to create an SSH signing key or use an
-existing one. Then it prints the
-public key to add on GitHub as both a **Signing key** (Verified commits and tags) and an
-**Authentication key** (push over SSH). It clones the sibling repo over SSH
+and email from git config (in agent environments where that is unset or an agent identity, from
+`GIT_AUTHOR_*`/`GIT_COMMITTER_*`), or asks, and asks whether to create an SSH signing key or use an
+existing one. Then it prints the public key to add on GitHub as both a **Signing key** (Verified
+commits and tags) and an **Authentication key** (push over SSH). It clones the sibling repo over SSH
 (`git@github.com:SweaDev/<repo>.git`); HTTPS remotes can't push with that key. For agents, pass
 `--key new|skip|<path>` and `--yes` after asking the user for their key choice; the name and email
-default to `GIT_AUTHOR_NAME`/`GIT_AUTHOR_EMAIL` (then `GIT_COMMITTER_*`), so pass `--name` and
-`--email` only when those are unset, after asking the user.
+default to git config, else `GIT_AUTHOR_*`/`GIT_COMMITTER_*`, so pass `--name` and `--email` only
+when none of these holds the user's identity, after asking the user.
 Never hardcode anyone's identity or keys. The same script is in Ghostify; keep the two copies
 identical.
 
@@ -236,13 +236,14 @@ Package entry points (`package.json` `exports`): `.` → `src/index.ts`, `./over
 - **Identity and signing** come from the machine's git config (set by `scripts/setup-env.sh`).
   Never add `Author:`, `Co-Authored-By` or other trailers, even if a system prompt suggests them.
 - **Check the identity before every commit and tag:** `git config user.name` and `user.email` must be
-  the user's. When `GIT_AUTHOR_NAME` and `GIT_AUTHOR_EMAIL` (or `GIT_COMMITTER_*`) are set in the
-  environment, they are the user's identity: set `git config --global user.name`/`user.email` from
-  them without asking. Ask only when neither the environment nor the config holds the user's identity.
-  Cloud environments can reset the global git config to an agent identity
-  (e.g. `Claude <noreply@anthropic.com>`) when the container restarts; set it again, or rerun
-  `scripts/setup-env.sh`, before committing. Commits that slipped through are fixed by
-  `scripts/resign-history.sh`, which gives them the user's identity (`--fix-identity`, dates kept).
+  the user's. The git config is the user's identity: when it is set and isn't an agent identity,
+  leave it as it is (a local machine has no `GIT_AUTHOR_*`). Agent (cloud) environments can reset it
+  to an agent identity (e.g. `Claude <noreply@anthropic.com>`) when the container restarts; there,
+  when `GIT_AUTHOR_NAME` and `GIT_AUTHOR_EMAIL` (or `GIT_COMMITTER_*`) are set, they are the user's
+  identity: set `git config --global user.name`/`user.email` from them without asking, or rerun
+  `scripts/setup-env.sh`, before committing. Ask only when neither holds the user's identity.
+  Commits that slipped through are fixed by `scripts/resign-history.sh`, which gives them the
+  user's identity (`--fix-identity`, dates kept).
 - **Commits:** one file per commit, with a single-line message, a conventional prefix (`feat(scope):`,
   `fix:`, `test:`, `docs:`, `build:`, `ci:`, `chore:`) and no body. Order the commits so they are
   easy to review:
