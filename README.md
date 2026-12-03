@@ -25,8 +25,8 @@ Feedgrab is not published to npm yet. Each [GitHub release](https://github.com/S
 has a prebuilt package tarball attached. Install it by URL with any package manager:
 
 ```sh
-bun add https://github.com/SweaDev/feedgrab/releases/download/v0.9.0/feedgrab-0.9.0.tgz
-# or: npm i https://github.com/SweaDev/feedgrab/releases/download/v0.9.0/feedgrab-0.9.0.tgz
+bun add https://github.com/SweaDev/feedgrab/releases/download/v0.10.0/feedgrab-0.10.0.tgz
+# or: npm i https://github.com/SweaDev/feedgrab/releases/download/v0.10.0/feedgrab-0.10.0.tgz
 ```
 
 To upgrade, install the tarball URL of a newer release. Installing straight from the repository
@@ -54,7 +54,7 @@ Optional peer dependencies, install only what you use:
 | `feedgrab/server` | `parseHtml`, `disposeDocument` (happy-dom) |
 | `feedgrab/llm` | `handleLlmRequest`, `createModel`, `createModelFromEnv`, `readEnvConfig` |
 | `feedgrab/llm/providers` | `allProviders` (statically imports the four provider packages) |
-| `feedgrab/page` | `describePage`: an item's own page (fetched by you) as typed content |
+| `feedgrab/page` | `describePage`: an item's own page (fetched by you) as typed content; `describePageItem`: the page you have open as a feed, an item of a feed or a plain page, with the ids your feeds give it |
 | `feedgrab/article` | `extractArticle`: the page's main article (needs `@mozilla/readability`) |
 | `feedgrab/browser` | Prebuilt IIFE exposing a `Feedgrab` global (core + overlay) |
 
@@ -245,6 +245,7 @@ disposeDocument(doc);
 | `overlayItem(el, { attr? })` | overlay | A host's own shadow-root layer inside an item (`host`, `root`, `sync`, `remove`): it covers the item, scrolls with it, stays under the page's headers and menus, and ignores the pointer. feedgrab never reads it as content. |
 | `DEFAULT_THEME` / `DARK_THEME` / `themeToCss(theme)` | overlay | Light and dark overlay themes, and the `--fd-*` CSS of a theme. |
 | `describePage(doc, url)` | page | An item's own page as `ItemContent` plus `url` (canonical), `siteName` and `oembedUrl`: kind, title, author, date, text, images and playable media from JSON-LD, Open Graph/Twitter cards, page `video`/`audio`/PDF embeds and known providers. Never fetches. |
+| `describePageItem(doc, url, { profiles?, ignoreParams? })` | page | The page a host has open as something to keep like a feed item: `role` (`feed` when a feed of the matching profile shows items there, `item` for a page of one item on a host with profiles, else `page`), `id` and `ids` (the `FeedItem.id`s the host's feeds would give a link to it, per descriptor permalink rules, for matching stored items), the canonical `url`, `feed` (descriptor, type, item count) and `content` (`describePage`). Read-only; never fetches. |
 | `extractArticle(doc)` | article | The main article (`{ title, byline, siteName, html, text, excerpt, publishedAt }`) via Readability on a copy, or null. `html` is not sanitized. |
 | `parseHtml(html, url?)` / `disposeDocument(doc)` | server | Parse HTML with happy-dom (no scripts, no resource loading). |
 | `handleLlmRequest(req, model, opts?)` | llm | Host-side handler for proxied requests. |
