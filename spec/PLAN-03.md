@@ -29,8 +29,15 @@ type PageItem = {
 | Tag | Contents |
 |---|---|
 | v0.10.0 | §1, §2, README, tests |
+| v0.11.0 | §4, README, tests |
+
+## 4. Stale heads (`src/content/page.ts`)
+A single-page app that moves to another page changes the URL, `document.title` and the body, but often leaves the head (canonical link, Open Graph, Twitter, JSON-LD) describing the first page.
+- **Stale** when both hold: the head URL (canonical, else `og:url`) is another page than the given URL (another host ignoring `www.`/`m.`, another path ignoring a trailing slash, or a head query param missing or different in the given URL); and the head title (JSON-LD headline/name, else `og:title`, else `twitter:title`) and `doc.title` don't contain one another. No head URL or no title means not stale.
+- **Then** `describePage` reads only the body, `doc.title` and the given URL: no meta, JSON-LD, canonical or oEmbed; `url` is the given URL; media from the body and the URL's provider; `images: []`, `confidence: 0.5`, `stale: true`. `describePageItem` ignores `og:type` for the role.
+- `PageDescription.stale?: true` tells a host that can fetch the URL to describe the fetched document instead.
 
 ## Public API
-02 exports plus `feedgrab/page`: `describePageItem`. Types: `PageItem`, `PageItemOptions`.
+02 exports plus `feedgrab/page`: `describePageItem`. Types: `PageItem`, `PageItemOptions`. `PageDescription.stale` (v0.11.0).
 
 ## Decisions
