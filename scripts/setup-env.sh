@@ -3,16 +3,18 @@
 # The same file lives in both repos (scripts/setup-env.sh); keep the copies identical.
 #
 # Usage: scripts/setup-env.sh [options]
-#   --name "Full Name"     git user.name (default: $GIT_AUTHOR_NAME, $GIT_COMMITTER_NAME, then git config)
-#   --email you@example    git user.email (default: $GIT_AUTHOR_EMAIL, $GIT_COMMITTER_EMAIL, then git config)
+#   --name "Full Name"     git user.name (default: git config, else $GIT_AUTHOR_NAME / $GIT_COMMITTER_NAME)
+#   --email you@example    git user.email (default: git config, else $GIT_AUTHOR_EMAIL / $GIT_COMMITTER_EMAIL)
 #   --key new|skip|<path>  SSH signing key: create one, skip signing, or use an existing private key
 #   --clone-sibling        clone the other repo next to this one if it is missing (asked otherwise)
 #   --no-clone             never clone the sibling repo
 #   --playwright           install Playwright browsers for feedgrab's e2e tests
-#   --yes                  non-interactive: never prompt, use the flags above (and GIT_AUTHOR_*)
+#   --yes                  non-interactive: never prompt, use the flags above (or git config, GIT_AUTHOR_*)
 #   -h, --help             show this help
 #
-# Nothing personal is stored in this script: identity comes from flags, GIT_AUTHOR_* or a prompt.
+# Nothing personal is stored in this script: identity comes from flags, git config, GIT_AUTHOR_* or a
+# prompt. GIT_AUTHOR_*/GIT_COMMITTER_* are for agent environments: they stand in only where the git
+# config is unset or an agent's identity (cloud containers can reset it).
 # The sibling repo is cloned over SSH (git@github.com:SweaDev/<repo>.git), so pushes use the SSH key.
 set -euo pipefail
 
@@ -86,12 +88,17 @@ fi
 say "Git identity"
 cur_name=$(git config --global user.name || true)
 cur_email=$(git config --global user.email || true)
-# The environment's identity (GIT_AUTHOR_*, then GIT_COMMITTER_*) wins over the current config, which
-# cloud containers may reset to an agent identity.
-env_name=${GIT_AUTHOR_NAME:-${GIT_COMMITTER_NAME:-}}
-env_email=${GIT_AUTHOR_EMAIL:-${GIT_COMMITTER_EMAIL:-}}
-[ -n "$NAME" ] || NAME=$(ask "git user.name" "${env_name:-$cur_name}")
-[ -n "$EMAIL" ] || EMAIL=$(ask "git user.email" "${env_email:-$cur_email}")
+# git config is the identity; GIT_AUTHOR_*/GIT_COMMITTER_* stand in only where it is unset or an
+# agent's (cloud containers can reset it to one; same list as resign-history.sh's --fix-identity).
+agent_id() { case "$1" in noreply@anthropic.com) return 0 ;; *) return 1 ;; esac; }
+def_name=$cur_name def_email=$cur_email
+if [ -z "$cur_email" ] || agent_id "$cur_email"; then
+  if agent_id "$cur_email"; then def_name="" def_email=""; fi
+  def_name=${GIT_AUTHOR_NAME:-${GIT_COMMITTER_NAME:-$def_name}}
+  def_email=${GIT_AUTHOR_EMAIL:-${GIT_COMMITTER_EMAIL:-$def_email}}
+fi
+[ -n "$NAME" ] || NAME=$(ask "git user.name" "$def_name")
+[ -n "$EMAIL" ] || EMAIL=$(ask "git user.email" "$def_email")
 if [ -z "$NAME" ] || [ -z "$EMAIL" ]; then
   echo "    git user.name and user.email are required (pass --name and --email)" >&2; exit 1
 fi
