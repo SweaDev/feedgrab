@@ -25,8 +25,8 @@ Feedgrab is not published to npm yet. Each [GitHub release](https://github.com/S
 has a prebuilt package tarball attached. Install it by URL with any package manager:
 
 ```sh
-bun add https://github.com/SweaDev/feedgrab/releases/download/v0.10.0/feedgrab-0.10.0.tgz
-# or: npm i https://github.com/SweaDev/feedgrab/releases/download/v0.10.0/feedgrab-0.10.0.tgz
+bun add https://github.com/SweaDev/feedgrab/releases/download/v0.11.0/feedgrab-0.11.0.tgz
+# or: npm i https://github.com/SweaDev/feedgrab/releases/download/v0.11.0/feedgrab-0.11.0.tgz
 ```
 
 To upgrade, install the tarball URL of a newer release. Installing straight from the repository
@@ -244,7 +244,7 @@ disposeDocument(doc);
 | `createHighlighter(doc, layer)` | overlay | Outline page elements from a host's own shadow-root layer (`set`, `refresh`, `destroy`), without touching them. |
 | `overlayItem(el, { attr? })` | overlay | A host's own shadow-root layer inside an item (`host`, `root`, `sync`, `remove`): it covers the item, scrolls with it, stays under the page's headers and menus, and ignores the pointer. feedgrab never reads it as content. |
 | `DEFAULT_THEME` / `DARK_THEME` / `themeToCss(theme)` | overlay | Light and dark overlay themes, and the `--fd-*` CSS of a theme. |
-| `describePage(doc, url)` | page | An item's own page as `ItemContent` plus `url` (canonical), `siteName` and `oembedUrl`: kind, title, author, date, text, images and playable media from JSON-LD, Open Graph/Twitter cards, page `video`/`audio`/PDF embeds and known providers. Never fetches. |
+| `describePage(doc, url)` | page | An item's own page as `ItemContent` plus `url` (canonical), `siteName` and `oembedUrl`: kind, title, author, date, text, images and playable media from JSON-LD, Open Graph/Twitter cards, page `video`/`audio`/PDF embeds and known providers. A head left over from another page (a single-page app moved on: its URL and title both disagree with the page's) is ignored and `stale: true` is set, so a host can fetch `url` and describe that instead. Never fetches. |
 | `describePageItem(doc, url, { profiles?, ignoreParams? })` | page | The page a host has open as something to keep like a feed item: `role` (`feed` when a feed of the matching profile shows items there, `item` for a page of one item on a host with profiles, else `page`), `id` and `ids` (the `FeedItem.id`s the host's feeds would give a link to it, per descriptor permalink rules, for matching stored items), the canonical `url`, `feed` (descriptor, type, item count) and `content` (`describePage`). Read-only; never fetches. |
 | `extractArticle(doc)` | article | The main article (`{ title, byline, siteName, html, text, excerpt, publishedAt }`) via Readability on a copy, or null. `html` is not sanitized. |
 | `parseHtml(html, url?)` / `disposeDocument(doc)` | server | Parse HTML with happy-dom (no scripts, no resource loading). |
