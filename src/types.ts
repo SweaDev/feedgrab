@@ -115,6 +115,37 @@ export type PageDescription = ItemContent & {
   oembedUrl?: string;
 };
 
+/** Options of `describePageItem`. */
+export type PageItemOptions = {
+  /** The host's profiles; those of other hosts are ignored. Without them the page is a `page`. */
+  profiles?: readonly SiteProfile[];
+  /** Query parameters the host ignores in every link of the site, besides each feed's own. */
+  ignoreParams?: readonly string[];
+};
+
+/** The page a host has open, described as something it can keep like a feed item (`describePageItem`). */
+export type PageItem = {
+  /**
+   * `feed`: one of the host's feeds shows items on this page. `item`: a page of one item (an
+   * article, video, post…) on a host with profiles, so a feed of the host may show it. `page`:
+   * anything else.
+   */
+  role: 'feed' | 'item' | 'page';
+  /** The `FeedItem.id` a feed would give a link to this page (the first of `ids`). */
+  id: string;
+  /**
+   * Every id a feed of the host may give it: each descriptor's permalink rules applied to the given
+   * URL and the canonical one, then the default rules. A host matches stored items against them.
+   */
+  ids: string[];
+  /** The canonical URL. */
+  url: string;
+  /** Set when `role` is `feed`: the first feed of the matching profile with items on the page. */
+  feed?: { descriptorId: string; type: FeedContentType; items: number };
+  /** What `describePage` finds on the page. */
+  content: PageDescription;
+};
+
 /** The main article of a page (`extractArticle`); `html` is not sanitized. */
 export type Article = {
   title?: string;
