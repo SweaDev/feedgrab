@@ -4,7 +4,7 @@ Spec: `spec/SPEC-03.md`. Plan: `spec/PLAN-03.md` (cited by section). Notes: `spe
 
 ## Phase Q — The open page (v0.10.0)
 
-- [ ] **T57 — `describePageItem`: the open page's role, ids and content**
+- [x] **T57 — `describePageItem`: the open page's role, ids and content**
   - Depends: none
   - Read: PLAN §1, §2; NOTES-02 T52
   - Files: `src/types.ts`, `src/content/page-item.ts`, `src/page.ts`, `tests/unit/content/page-item.test.ts`, `tests/unit/api.test.ts`, `README.md`
