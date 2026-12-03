@@ -2,7 +2,13 @@ import { canonicalUrl } from '../detect/permalink';
 import { checkDescriptor } from '../feed/check';
 import { permalinkId } from '../feed/item-id';
 import { hostSpecificity, matchProfile } from '../profile/match';
-import type { FeedDescriptor, PageItem, PageItemOptions, SiteProfile } from '../types';
+import type {
+  FeedDescriptor,
+  PageDescription,
+  PageItem,
+  PageItemOptions,
+  SiteProfile,
+} from '../types';
 import { describePage } from './page';
 
 /** A feed page shows at least this many items of one of its profile's feeds. */
@@ -18,8 +24,10 @@ function hostProfiles(url: string, profiles: readonly SiteProfile[]): SiteProfil
 }
 
 /** The page's role in a feed: an item of the host's feeds when it describes one item. */
-function isItemPage(doc: Document, confidence: number, hasMedia: boolean): boolean {
-  if (confidence >= 0.95 || hasMedia) return true;
+function isItemPage(doc: Document, content: PageDescription): boolean {
+  if (content.confidence >= 0.95 || content.media) return true;
+  // A stale head's og:type is another page's.
+  if (content.stale) return false;
   const ogType = doc.querySelector('meta[property="og:type"]')?.getAttribute('content')?.trim();
   return !!ogType && ogType.toLowerCase() !== 'website';
 }
@@ -62,7 +70,7 @@ export function describePageItem(doc: Document, url: string, opts: PageItemOptio
   const feed = feedOf(doc, url, profiles);
   const role: PageItem['role'] = feed
     ? 'feed'
-    : profiles.length && isItemPage(doc, content.confidence, !!content.media)
+    : profiles.length && isItemPage(doc, content)
       ? 'item'
       : 'page';
   return {
