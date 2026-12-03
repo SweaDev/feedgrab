@@ -22,11 +22,15 @@
 # Local main and the branch are moved to the result: they may lag the remote branch (a local main
 # fast-forwarded to it is fine) but must not hold unpushed work.
 # Without --report or --push it is a dry run: it rewrites into new objects, verifies them and prints
-# the push plan; no ref, local or remote, changes.
+# the push plan; no ref changes, except taking tags from the remote (see the last paragraph).
 #
 # Only the newest pending tag runs a release workflow: GitHub creates no push events when more than
 # three tags are pushed at once, so every other moved or created tag goes in one batch, and the
 # newest pending tag is pushed alone afterwards. A batch of 1-3 tags isn't pushed (see --small-batch).
+#
+# A tag that differs from the remote's keeps the copy that points into the branch's history: yours
+# (it is pushed) or the remote's (it replaces yours, kept under refs/resign-backup/). When both do,
+# it stops and prints the command for each choice.
 set -euo pipefail
 # Any failure that set -e turns into an exit says where; die() explains the expected ones itself.
 set -E
@@ -110,8 +114,7 @@ if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
   say "Unshallowing (the whole history is rewritten)"
   git fetch --unshallow "$REMOTE"
 fi
-git fetch --quiet --prune "$REMOTE" "+refs/heads/*:refs/remotes/$REMOTE/*"
-git fetch --quiet --tags "$REMOTE"
+git fetch --quiet --prune --no-tags "$REMOTE" "+refs/heads/*:refs/remotes/$REMOTE/*"
 git rev-parse -q --verify "refs/remotes/$REMOTE/$MAIN" >/dev/null || die "$REMOTE has no $MAIN"
 OLD_MAIN=$(git rev-parse "refs/remotes/$REMOTE/$MAIN")
 
@@ -170,8 +173,63 @@ for b in "$MAIN" "$BRANCH"; do
 done
 SAME=0
 [ "$BRANCH" = "$MAIN" ] && SAME=1
-REMOTE_TAGS=$(git ls-remote --tags "$REMOTE" | awk '$2 !~ /\^\{\}$/ {sub("refs/tags/","",$2); print $2}')
 ok "$MAIN $(git rev-parse --short "$OLD_MAIN"), $BRANCH $(git rev-parse --short "$OLD_TIP") ($how)"
+
+# ---- remote tags -------------------------------------------------------------------------------
+# Not `git fetch --tags`: it refuses (quietly, with --quiet) to replace a tag that differs locally.
+say "Tags on $REMOTE"
+declare -A RTAG RPEEL PUSH_TAG
+while read -r oid ref; do
+  t=${ref#refs/tags/}
+  case "$t" in *'^{}') RPEEL[${t%'^{}'}]=$oid ;; *) RTAG[$t]=$oid ;; esac
+done < <(git ls-remote --tags "$REMOTE")
+REMOTE_TAGS=$(printf '%s\n' "${!RTAG[@]}" | sort -V)
+on_branch() { git merge-base --is-ancestor "$1" "$OLD_TIP" 2>/dev/null; }
+desc() { git log -1 --format='%h %s' "$1" 2>/dev/null || printf '%.7s' "$1"; }
+missing=() same=0
+for t in $REMOTE_TAGS; do
+  r=${RTAG[$t]} rc=${RPEEL[$t]:-${RTAG[$t]}}
+  l=$(git rev-parse -q --verify "refs/tags/$t" || true)
+  if [ -z "$l" ]; then missing+=("$t"); continue; fi
+  if [ "$l" = "$r" ]; then same=$((same + 1)); continue; fi
+  lc=$(git rev-parse -q --verify "refs/tags/$t^{commit}" || true)
+  r_on=0 l_on=0
+  if on_branch "$rc"; then r_on=1; fi
+  if [ -n "$lc" ] && on_branch "$lc"; then l_on=1; fi
+  case "$r_on$l_on" in
+    10)
+      if [ "$MODE" = report ]; then
+        ok "$t: $REMOTE's ($(desc "$rc")) would replace yours ($(desc "$lc")), which predates a re-signing"
+      else
+        git update-ref "refs/resign-backup/replaced/tags/$t" "$l"
+        git fetch --quiet --no-tags --force "$REMOTE" "refs/tags/$t:refs/tags/$t"
+        ok "$t: took $REMOTE's ($(desc "$rc")); yours predated a re-signing (kept as refs/resign-backup/replaced/tags/$t)"
+      fi
+      ;;
+    01)
+      PUSH_TAG[$t]=1
+      ok "$t: yours ($(desc "$lc")) goes in the push plan; $REMOTE's ($(desc "$rc")) predates a re-signing"
+      ;;
+    11)
+      msg="$t differs from $REMOTE's and both are on $BRANCH: yours $(desc "$lc"), $REMOTE's $(desc "$rc")."
+      msg+=" Keep yours: git push --force $REMOTE refs/tags/$t:refs/tags/$t"
+      msg+=" | or take $REMOTE's: git fetch --force $REMOTE refs/tags/$t:refs/tags/$t"
+      if [ "$MODE" = report ]; then ok "warning: $msg"; else die "$msg"; fi
+      ;;
+    *) ok "$t: yours and $REMOTE's differ, and neither is on $BRANCH; left as they are" ;;
+  esac
+done
+if [ ${#missing[@]} -gt 0 ]; then
+  if [ "$MODE" = report ]; then
+    ok "${#missing[@]} tag(s) only on $REMOTE (fetched by the dry run and --push): ${missing[*]}"
+  else
+    refs=()
+    for t in "${missing[@]}"; do refs+=("refs/tags/$t:refs/tags/$t"); done
+    git fetch --quiet --no-tags "$REMOTE" "${refs[@]}"
+    ok "fetched ${#missing[@]} tag(s) only on $REMOTE: ${missing[*]}"
+  fi
+fi
+ok "$same tag(s) match $REMOTE"
 
 mine() { [ -n "$1" ] && grep -qxF "$1" <<<"$MYFPRS"; }
 
@@ -298,11 +356,15 @@ while read -r t; do
   target=$(git rev-parse -q --verify "refs/tags/$t^{commit}" 2>/dev/null) || continue
   [ -n "${MAP[$target]:-}" ] || continue
   type=$(git cat-file -t "refs/tags/$t")
+  keep=0
   if [ "${MAP[$target]}" = "$target" ] && { [ "$type" = commit ] || good "refs/tags/$t" tag; }; then
-    continue
+    keep=1
   fi
+  # A kept tag is left alone, unless it differs from the remote's (PUSH_TAG): then it is pushed as is.
+  if [ "$keep" = 1 ] && [ -z "${PUSH_TAG[$t]:-}" ]; then continue; fi
   TAG_TARGET[$t]=${MAP[$target]}
   TAG_TYPE[$t]=$type
+  if [ "$keep" = 1 ]; then TAG_TYPE[$t]=push; fi
   CHANGED_TAGS+=("$t")
 done < <(git for-each-ref --format='%(refname:short)' refs/tags)
 
@@ -363,7 +425,7 @@ else
 fi
 [ -n "$NEWEST" ] && ok "4. $NEWEST alone (its release workflow runs)"
 if [ "$MODE" = dry ]; then
-  say "Dry run: nothing changed. Run again with --push to apply."
+  say "Dry run: nothing rewritten or pushed. Run again with --push to apply."
   exit 0
 fi
 
@@ -399,8 +461,9 @@ for t in "${CHANGED_TAGS[@]}"; do
         git tag -s -f --cleanup=verbatim -F "$TMP/tagmsg" "$t" "$target" >/dev/null
       ;;
     new) git tag -s -m "${PENDING_MSG[$t]}" "$t" "$target" ;;
+    push) ;;
   esac
-  [ "${TAG_TYPE[$t]}" = commit ] || good "refs/tags/$t" tag || die "tag $t is not signed by your key"
+  case "${TAG_TYPE[$t]}" in commit | push) ;; *) good "refs/tags/$t" tag || die "tag $t is not signed by your key" ;; esac
 done
 ok "${#CHANGED_TAGS[@]} tag(s) ready"
 
@@ -419,7 +482,7 @@ fi
 for b in "$MAIN" "$BRANCH"; do
   if [ "$b" = "$CURRENT" ]; then git reset --quiet --keep "$NEW_TIP"; else git update-ref "refs/heads/$b" "$NEW_TIP"; fi
 done
-git fetch --quiet "$REMOTE"
+git fetch --quiet --no-tags "$REMOTE"
 say "Done"
 ok "$MAIN and $BRANCH are $(git rev-parse --short "$NEW_TIP"); other clones: git fetch && git reset --hard $REMOTE/$MAIN"
 ok "undo: git push --force $REMOTE $BACKUP/heads/$MAIN:refs/heads/$MAIN (and the tags under $BACKUP/tags)"
