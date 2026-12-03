@@ -86,6 +86,47 @@ const num = (v: unknown) => {
   return Number.isFinite(n) && n > 0 ? n : undefined;
 };
 
+const hostKey = (u: URL) => u.hostname.replace(/^(www|m)\./, '');
+const pathKey = (u: URL) => u.pathname.replace(/\/+$/, '') || '/';
+
+/** Whether a URL the head gives is the page at `given`: same host, path and the head's params. */
+function urlsAgree(head: string, given: string): boolean {
+  let h: URL;
+  let g: URL;
+  try {
+    h = new globalThis.URL(head);
+    g = new globalThis.URL(given);
+  } catch {
+    return true;
+  }
+  if (hostKey(h) !== hostKey(g) || pathKey(h) !== pathKey(g)) return false;
+  for (const [k, v] of h.searchParams) if (g.searchParams.get(k) !== v) return false;
+  return true;
+}
+
+/** Whether two titles name the same page: one contains the other ("Post" in "Post - Site"). */
+function titlesAgree(a: string | undefined, b: string): boolean {
+  const x = clean(a).toLowerCase();
+  const y = clean(b).toLowerCase();
+  return !x || !y || x.includes(y) || y.includes(x);
+}
+
+/**
+ * Whether the head describes another page than `url`: a single-page app moved on (new URL, title
+ * and body) without updating its canonical link, Open Graph or JSON-LD. Both its URL and its title
+ * must disagree, so a page whose canonical URL merely differs from the one given still counts.
+ */
+function headIsStale(doc: Document, url: string, meta: Map<string, string>, node: Json): boolean {
+  const canonical = doc.querySelector('link[rel="canonical"][href]')?.getAttribute('href');
+  const heads = [canonical, meta.get('og:url')]
+    .map((v) => absoluteUrl(v, url))
+    .filter((v): v is string => !!v);
+  if (!heads.some((h) => !urlsAgree(h, url))) return false;
+  const title =
+    name(node.headline) ?? name(node.name) ?? meta.get('og:title') ?? meta.get('twitter:title');
+  return !titlesAgree(title, doc.title);
+}
+
 function ogKind(t: string | undefined): ContentKind | undefined {
   if (!t) return undefined;
   if (t.startsWith('video')) return 'video';
@@ -98,14 +139,19 @@ function ogKind(t: string | undefined): ContentKind | undefined {
  * Describes an item's own page (fetched by the host): its kind, title, author, date, text,
  * images and playable media, from JSON-LD, Open Graph and Twitter cards, media elements and known
  * providers, in that order of trust. Read-only; never fetches (an oEmbed endpoint is only
- * reported). For the article body use `extractArticle`.
+ * reported). For the article body use `extractArticle`. A head left over from another page (a
+ * single-page app moved on) is ignored, and the result says `stale`.
  */
 export function describePage(doc: Document, url: string): PageDescription {
-  const meta = metaMap(doc);
-  const ld = mainNode(jsonLd(doc));
+  const headMeta = metaMap(doc);
+  const headLd = mainNode(jsonLd(doc));
+  const stale = headIsStale(doc, url, headMeta, headLd?.node ?? {});
+  // A stale head describes another page: read only the body, the title and the URL given.
+  const meta = stale ? new Map<string, string>() : headMeta;
+  const ld = stale ? null : headLd;
   const node = ld?.node ?? {};
   const linkHref = (rel: string) =>
-    doc.querySelector(`link[rel="${rel}"][href]`)?.getAttribute('href');
+    stale ? undefined : doc.querySelector(`link[rel="${rel}"][href]`)?.getAttribute('href');
   const canonical = absoluteUrl(linkHref('canonical') ?? meta.get('og:url'), url) ?? url;
   const abs = (v: string | undefined) => absoluteUrl(v, canonical) ?? undefined;
 
@@ -207,11 +253,14 @@ export function describePage(doc: Document, url: string): PageDescription {
   const out: PageDescription = { ...content, url: canonical };
   const site = meta.get('og:site_name');
   if (site) out.siteName = site;
-  const oembed = abs(
-    doc
-      .querySelector('link[rel="alternate"][type="application/json+oembed"][href]')
-      ?.getAttribute('href') ?? undefined,
-  );
+  const oembed = stale
+    ? undefined
+    : abs(
+        doc
+          .querySelector('link[rel="alternate"][type="application/json+oembed"][href]')
+          ?.getAttribute('href') ?? undefined,
+      );
   if (oembed) out.oembedUrl = oembed;
+  if (stale) out.stale = true;
   return out;
 }
