@@ -1,2 +1,3 @@
 export { describePage } from './content/page';
-export type { PageDescription } from './types';
+export { describePageItem } from './content/page-item';
+export type { PageDescription, PageItem, PageItemOptions } from './types';
