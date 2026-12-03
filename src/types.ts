@@ -113,6 +113,12 @@ export type PageDescription = ItemContent & {
   siteName?: string;
   /** The page's oEmbed endpoint, for hosts that want to ask the provider (feedgrab never fetches). */
   oembedUrl?: string;
+  /**
+   * The document's head describes another page (a single-page app moved on without updating it):
+   * its canonical URL, Open Graph, Twitter and JSON-LD data were ignored, and `url` is the URL
+   * given. A host that can fetch `url` may describe the fetched document instead.
+   */
+  stale?: true;
 };
 
 /** Options of `describePageItem`. */
