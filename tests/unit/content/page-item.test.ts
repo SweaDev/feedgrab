@@ -98,3 +98,24 @@ test('describePageItem is deterministic and never throws on an odd URL', async (
   const bare = parseHtml('<html><body></body></html>', 'https://x.test/');
   expect(() => describePageItem(bare, 'not a url', { profiles })).not.toThrow();
 });
+
+test('a stale head gives the id of the URL given, and a provider page is still an item', () => {
+  const url = 'https://www.youtube.com/watch?v=BBBBBBBBBBB';
+  const old = 'https://www.youtube.com/watch?v=AAAAAAAAAAA';
+  const html = `<html><head><title>New video - YouTube</title><link rel="canonical" href="${old}">
+<meta property="og:type" content="video.other"><meta property="og:title" content="Old video">
+</head><body><p>New video</p></body></html>`;
+  const profiles = [createProfile({ url: 'https://www.youtube.com/', feeds: [] })];
+  const page = describePageItem(parseHtml(html, url), url, { profiles });
+  expect(page).toMatchObject({ role: 'item', url, id: permalinkId(url), ids: [permalinkId(url)] });
+  expect(page.content.stale).toBe(true);
+});
+
+test('a stale head does not make a plain page an item through its og:type', () => {
+  const url = 'https://blog.test/about';
+  const html = `<html><head><title>About us</title><link rel="canonical" href="https://blog.test/post">
+<meta property="og:type" content="article"><meta property="og:title" content="A post">
+</head><body><p>About us</p></body></html>`;
+  const profiles = [createProfile({ url: 'https://blog.test/', feeds: [] })];
+  expect(describePageItem(parseHtml(html, url), url, { profiles }).role).toBe('page');
+});
