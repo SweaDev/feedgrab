@@ -24,7 +24,7 @@ Spec: `spec/SPEC-03.md`. Plan: `spec/PLAN-03.md` (cited by section). Notes: `spe
   - Files: `src/types.ts`, `src/content/page.ts`, `src/content/page-item.ts`, `tests/unit/content/page.test.ts`, `tests/unit/content/page-item.test.ts`
   - Accept: a head whose URL and title both disagree with the given URL and `doc.title` is ignored and `stale` is set; a YouTube watch page keeps the given URL's video; a different canonical URL alone, tracking params, or a missing canonical URL is not stale; a stale page's `og:type` doesn't make it an item; `bun run check` passes.
   - Commit: `fix(page): describePage ignores a head left over from another page (T59)`
-- [ ] **T60 — Docs and version 0.11.0**
+- [x] **T60 — Docs and version 0.11.0**
   - Depends: T59
   - Files: `README.md`, `package.json`, `src/index.ts`, `tests/unit/smoke.test.ts`
   - Accept: full Definition of Done; tag `v0.11.0`.
