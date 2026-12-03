@@ -102,3 +102,61 @@ test('extractArticle finds the article on a copy and leaves the page alone', () 
   expect(domSnapshot(doc)).toBe(before);
   expect(extractArticle(parseHtml('<html><body></body></html>', 'https://x.test/'))).toBeNull();
 });
+
+/** A page whose head describes `head` while its title and body moved on to `title`. */
+const spa = (head: { url: string; title: string }, title: string, body = '') =>
+  `<!doctype html><html><head><title>${title}</title>
+<link rel="canonical" href="${head.url}">
+<meta property="og:type" content="article"><meta property="og:url" content="${head.url}">
+<meta property="og:title" content="${head.title}"><meta property="og:image" content="/old.jpg">
+<meta property="og:description" content="About ${head.title}.">
+<link rel="alternate" type="application/json+oembed" href="/oembed?url=old">
+<script type="application/ld+json">{"@type":"Article","headline":"${head.title}"}</script>
+</head><body><article><h1>${title}</h1>${body}</article></body></html>`;
+
+test('describePage ignores a head left over from another page, and says stale', () => {
+  const url = 'https://dev.to/sam/second-post';
+  const doc = parseHtml(
+    spa({ url: 'https://dev.to/sam/first-post', title: 'First post' }, 'Second post - DEV'),
+    url,
+  );
+  const page = describePage(doc, url);
+  expect(page).toMatchObject({ url, title: 'Second post - DEV', images: [], confidence: 0.5 });
+  expect(page.stale).toBe(true);
+  expect(page.oembedUrl).toBeUndefined();
+  expect(page.text).toBeUndefined();
+});
+
+test('a stale YouTube head still gives the video of the URL given', () => {
+  const url = 'https://www.youtube.com/watch?v=BBBBBBBBBBB';
+  const old = { url: 'https://www.youtube.com/watch?v=AAAAAAAAAAA', title: 'Old video' };
+  const page = describePage(parseHtml(spa(old, 'New video - YouTube'), url), url);
+  expect(page).toMatchObject({ kind: 'video', url, title: 'New video - YouTube', stale: true });
+  expect(page.media).toMatchObject({ provider: 'youtube', providerId: 'BBBBBBBBBBB' });
+});
+
+test('a head is not stale when only its URL or only its title differs', () => {
+  const at = 'https://dev.to/sam/post';
+  const cases: [string, { url: string; title: string }, string][] = [
+    // Another canonical URL, same title: a page that canonicalizes elsewhere.
+    [at, { url: 'https://other.test/post', title: 'Post' }, 'Post - DEV'],
+    // Tracking params, www. and a trailing slash on the URL given.
+    [`https://www.dev.to/sam/post/?utm_source=x`, { url: at, title: 'Else' }, 'Post'],
+    // Same URL, another title.
+    [at, { url: at, title: 'Else' }, 'Post'],
+  ];
+  for (const [url, head, title] of cases) {
+    const page = describePage(parseHtml(spa(head, title), url), url);
+    expect(page.stale).toBeUndefined();
+    expect(page.confidence).toBe(0.95);
+  }
+});
+
+test('a head with no canonical URL or og:url is never stale', () => {
+  const url = 'https://dev.to/sam/second-post';
+  const doc = parseHtml(
+    '<html><head><title>Second post</title><meta property="og:title" content="First"></head></html>',
+    url,
+  );
+  expect(describePage(doc, url).stale).toBeUndefined();
+});
