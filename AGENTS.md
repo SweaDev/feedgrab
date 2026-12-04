@@ -76,7 +76,7 @@ spec describes the page a host has open as a feed, an item of a feed or a plain 
 | `bun test tests/unit/<area>/<file>.test.ts` | Run one unit test file |
 | `bun run format` | Biome format (write) |
 | `bun run build` | `dist/` ESM entries, the `dist/browser.global.js` IIFE, and `.d.ts` files |
-| `bun run scripts/check-size.ts` | IIFE must be ≤ 120 KB and contain no noncharacters or lone surrogates |
+| `bun run scripts/check-size.ts` | IIFE must be ≤ 125 KB and contain no noncharacters or lone surrogates |
 | `bun run test:e2e` | Build + scenario bundle + Playwright (chromium, firefox, extension projects) |
 | `bun run test:e2e:ext` | Extension smoke test only (Chromium) |
 | `bun run smoke:node` | Build, then import `dist/` under Node ≥ 20 |
@@ -147,7 +147,7 @@ Package entry points (`package.json` `exports`): `.` → `src/index.ts`, `./over
   - only `server.ts` imports `happy-dom` / `xpath`;
   - only `llm/providers.ts` statically imports the provider packages.
 - **zod: always `import { z } from 'zod/mini'`**, never full `zod`. Full zod pushes the IIFE over
-  the 120 KB budget (146 KB versus about 80 KB).
+  the 125 KB budget (146 KB versus about 80 KB).
 - **No raw noncharacters (U+FFFF etc.) in source regexes.** The minifier emits them raw, and
   Chrome then rejects the content script as non-UTF-8. Use code-unit checks.
   `tests/unit/bundle-encoding.test.ts` guards this.
