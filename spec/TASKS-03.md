@@ -46,7 +46,7 @@ Spec: `spec/SPEC-03.md`. Plan: `spec/PLAN-03.md` (cited by section). Notes: `spe
 
 ## Phase T — A layer that can block the pointer (v0.13.0)
 
-- [ ] **T63 — `overlayItem` can block the pointer**
+- [x] **T63 — `overlayItem` can block the pointer**
   - Depends: T61
   - Read: NOTES-03 T61
   - Files: `src/overlay/item-overlay.ts`, `scripts/check-size.ts`, `tests/unit/overlay/item-overlay.test.ts`, `tests/e2e/item-overlay.spec.ts`, `spec/NOTES-03.md`, `spec/PLAN-03.md`, `spec/SPEC-03.md`, `README.md`, `AGENTS.md`
