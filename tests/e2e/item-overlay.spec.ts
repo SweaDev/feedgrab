@@ -115,3 +115,35 @@ test('overlayItem stays on its item in any layout, after the page changes it, wi
   expect(result.layerOverBadge).toBe(true);
   expect(result.headerOverLayer).toBe(true);
 });
+
+test('a blocking overlayItem keeps hovers and clicks from the item; unblocked, they reach it', async ({
+  page,
+}) => {
+  await openFixture(page, 'social-feed');
+  const result = await page.evaluate(async () => {
+    const FD = (globalThis as unknown as PageGlobal).Feedgrab;
+    const feeds = await FD.detectFeeds(document);
+    const feed = FD.openFeed(document, FD.createProfile({ url: location.href, feeds }));
+    const item = feed.items()[0]!.element as HTMLElement;
+    const link = document.createElement('a');
+    link.href = '#followed';
+    link.textContent = 'a link in the item';
+    item.prepend(link);
+    let itemClicks = 0;
+    item.addEventListener('click', () => itemClicks++);
+    const o = FD.overlayItem(item, { block: true });
+    link.scrollIntoView({ block: 'center' });
+    const r = link.getBoundingClientRect();
+    const x = r.left + 3;
+    const y = r.top + r.height / 2;
+    const blockedHit = document.elementFromPoint(x, y) === o.host;
+    (document.elementFromPoint(x, y) as HTMLElement).click();
+    const blocked = { hash: location.hash, itemClicks };
+    o.block(false);
+    const openHit = document.elementFromPoint(x, y) === link;
+    return { blockedHit, blocked, openHit };
+  });
+  expect(result.blockedHit).toBe(true);
+  expect(result.blocked).toEqual({ hash: '', itemClicks: 0 });
+  expect(result.openHit).toBe(true);
+});
