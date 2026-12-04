@@ -38,7 +38,7 @@ Spec: `spec/SPEC-03.md`. Plan: `spec/PLAN-03.md` (cited by section). Notes: `spe
   - Files: `src/overlay/item-overlay.ts`, `tests/unit/overlay/item-overlay.test.ts`, `tests/e2e/item-overlay.spec.ts`, `spec/NOTES-03.md`, `README.md`
   - Accept: the layer equals the item's border box for block, flex (centred) and grid items, after the site appends children or the content grows, and at every scroll step without waiting a frame; it paints above an item child with `z-index: 5` and under a sticky header with `z-index: 10`; the item's inline `position`/`isolation` come back on the last `remove()`; `bun run check` and the e2e pass; the IIFE stays within 120 KB.
   - Commit: `fix(overlay): overlayItem covers its item with CSS instead of measuring it (T61)`
-- [ ] **T62 — Docs and version 0.12.0**
+- [x] **T62 — Docs and version 0.12.0**
   - Depends: T61
   - Files: `README.md`, `package.json`, `src/index.ts`, `tests/unit/smoke.test.ts`
   - Accept: full Definition of Done; tag `v0.12.0`.
