@@ -10,11 +10,31 @@ export type ItemOverlay = {
   sync(): void;
   /** Removes the layer from the element, and the element's styles when it was the last layer. */
   remove(): void;
+  /**
+   * Whether the layer takes the pointer: hovers and presses land on it instead of the element's
+   * content, and presses and clicks stop at the layer (hover events still bubble, retargeted to it).
+   */
+  block(on: boolean): void;
 };
 
 const HOST_STYLE =
   'all:initial;display:block;position:absolute;z-index:2147483647;box-sizing:border-box;' +
   'pointer-events:none;';
+
+/** Presses and clicks a blocking layer keeps from the page. */
+const PRESSES = [
+  'pointerdown',
+  'pointerup',
+  'mousedown',
+  'mouseup',
+  'click',
+  'auxclick',
+  'dblclick',
+  'contextmenu',
+  'touchstart',
+  'touchend',
+];
+const stop = (e: Event) => e.stopPropagation();
 
 /** Per property: the inline value and priority the element had, and the value the layer set. */
 type Held = { n: number; had: boolean; saved: Record<string, [string, string, string]> };
@@ -60,12 +80,16 @@ function release(el: Element, h: Held): void {
  * nothing is measured: it covers the element in any layout and scrolls with it in any scroller.
  * While a layer is on it, the element gets `position: relative` (when it was static) and
  * `isolation: isolate`, so the layer paints above the element's own parts while the page's headers
- * and menus stay above both; `remove()` puts back its inline styles. The layer ignores the pointer,
- * and feedgrab never reads it as feed content. An element with `display: contents` has no box to
- * cover.
+ * and menus stay above both; `remove()` puts back its inline styles. The layer ignores the pointer
+ * unless `block` is set (or `block(true)` called): then the element's content can't be hovered or
+ * clicked through it, while controls the host draws in the layer still work. feedgrab never reads
+ * the layer as feed content. An element with `display: contents` has no box to cover.
  * @example const { root } = overlayItem(item.element, { attr: 'data-my-veil' });
  */
-export function overlayItem(el: Element, opts: { attr?: string } = {}): ItemOverlay {
+export function overlayItem(
+  el: Element,
+  opts: { attr?: string; block?: boolean } = {},
+): ItemOverlay {
   const doc = el.ownerDocument;
   const host = doc.createElement('div');
   host.setAttribute(OVERLAY_ATTR, '');
@@ -78,6 +102,11 @@ export function overlayItem(el: Element, opts: { attr?: string } = {}): ItemOver
   el.appendChild(host);
   hold(el, h, host);
   let removed = false;
+  const block = (on: boolean) => {
+    host.style.pointerEvents = on ? 'auto' : 'none';
+    for (const t of PRESSES) host[on ? 'addEventListener' : 'removeEventListener'](t, stop);
+  };
+  if (opts.block) block(true);
 
   return {
     host,
@@ -95,5 +124,6 @@ export function overlayItem(el: Element, opts: { attr?: string } = {}): ItemOver
       held.delete(el);
       release(el, h);
     },
+    block,
   };
 }
