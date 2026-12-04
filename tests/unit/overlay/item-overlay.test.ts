@@ -27,9 +27,63 @@ test('appends one marked host with an open shadow root; remove leaves the page a
   expect(o.host.hasAttribute('data-my-veil')).toBe(true);
   expect(o.host.shadowRoot).toBe(o.root);
   expect(o.host.style.position).toBe('absolute');
+  expect(o.host.style.zIndex).toBe('2147483647');
+  expect(Number.parseFloat(o.host.style.top)).toBe(0);
+  expect(Number.parseFloat(o.host.style.left)).toBe(0);
   expect(o.host.style.pointerEvents).toBe('none');
+  expect((el as HTMLElement).style.position).toBe('relative');
+  expect((el as HTMLElement).style.isolation).toBe('isolate');
   o.remove();
   expect(domSnapshot(doc)).toBe(before);
+});
+
+test('a positioned item keeps its position; its own inline values come back on remove', async () => {
+  const { feed } = await socialFeed();
+  const el = feed.items()[0]!.element as HTMLElement;
+  el.style.setProperty('position', 'sticky');
+  el.style.setProperty('isolation', 'auto', 'important');
+  const o = overlayItem(el);
+  expect(el.style.position).toBe('sticky');
+  expect(el.style.isolation).toBe('isolate');
+  o.remove();
+  expect(el.style.isolation).toBe('auto');
+  expect(el.style.getPropertyPriority('isolation')).toBe('important');
+  expect(el.style.position).toBe('sticky');
+});
+
+test('two layers on one item share its styles until the last is removed', async () => {
+  const { feed } = await socialFeed();
+  const el = feed.items()[0]!.element as HTMLElement;
+  const a = overlayItem(el);
+  const b = overlayItem(el);
+  a.remove();
+  a.remove();
+  expect(el.style.position).toBe('relative');
+  b.remove();
+  expect(el.style.position).toBe('');
+  expect(el.hasAttribute('style')).toBe(false);
+});
+
+test('a value the page set while the layer was on is kept on remove', async () => {
+  const { feed } = await socialFeed();
+  const el = feed.items()[0]!.element as HTMLElement;
+  const o = overlayItem(el);
+  el.style.setProperty('position', 'absolute');
+  o.remove();
+  expect(el.style.position).toBe('absolute');
+  expect(el.style.isolation).toBe('');
+});
+
+test('sync puts back styles the page cleared', async () => {
+  const { feed } = await socialFeed();
+  const el = feed.items()[0]!.element as HTMLElement;
+  const o = overlayItem(el);
+  el.removeAttribute('style');
+  o.sync();
+  expect(el.style.position).toBe('relative');
+  expect(el.style.isolation).toBe('isolate');
+  o.remove();
+  expect(el.hasAttribute('style')).toBe(false);
 });
 
 test('sync puts back a layer the page dropped; not after remove', async () => {
