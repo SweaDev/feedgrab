@@ -1,4 +1,4 @@
-import { getWindow, hasLayout, OVERLAY_ATTR } from '../env/dom';
+import { getWindow, OVERLAY_ATTR } from '../env/dom';
 
 /** A host's own layer inside one page element, from `overlayItem`. */
 export type ItemOverlay = {
@@ -6,22 +6,63 @@ export type ItemOverlay = {
   host: HTMLElement;
   /** Its open shadow root, where the host draws. */
   root: ShadowRoot;
-  /** Puts the layer back if the page dropped it, and re-aligns it with the element. */
+  /** Puts the layer back if the page dropped it, and its styles on the element if they were reset. */
   sync(): void;
-  /** Removes the layer from the element. */
+  /** Removes the layer from the element, and the element's styles when it was the last layer. */
   remove(): void;
 };
 
 const HOST_STYLE =
-  'all:initial;display:block;position:absolute;box-sizing:border-box;margin:0;' +
-  'width:0;height:0;pointer-events:none;';
+  'all:initial;display:block;position:absolute;z-index:2147483647;box-sizing:border-box;' +
+  'pointer-events:none;';
+
+/** Per property: the inline value and priority the element had, and the value the layer set. */
+type Held = { n: number; had: boolean; saved: Record<string, [string, string, string]> };
+
+/** Elements that hold layers, with the inline styles they had before the first one. */
+const held = new WeakMap<Element, Held>();
+
+/** The style changes on the element: `[property, value, keep it when computed is]`. */
+const PROPS = [
+  ['position', 'relative', /^(?!static$)./],
+  ['isolation', 'isolate', /^isolate$/],
+] as const;
+
+/**
+ * Makes the element the layer's containing block and its own stacking context, and stretches the
+ * layer from the padding box to the border box.
+ */
+function hold(el: Element, h: Held, host: HTMLElement): void {
+  const s = (el as HTMLElement).style;
+  const cs = getWindow(el.ownerDocument)?.getComputedStyle?.(el);
+  const get = (p: string) => cs?.getPropertyValue(p) ?? '';
+  if (s)
+    for (const [p, v, keep] of PROPS)
+      if (!keep.test(get(p))) {
+        h.saved[p] ??= [s.getPropertyValue(p), s.getPropertyPriority(p), v];
+        s.setProperty(p, v);
+      }
+  for (const side of ['top', 'right', 'bottom', 'left'])
+    host.style.setProperty(side, `${-(Number.parseFloat(get(`border-${side}-width`)) || 0)}px`);
+}
+
+function release(el: Element, h: Held): void {
+  const s = (el as HTMLElement).style;
+  // A value the page set since stays.
+  for (const [p, [v, prio, ours]] of Object.entries(h.saved))
+    if (s?.getPropertyValue(p) === ours) s.setProperty(p, v, prio);
+  if (!h.had && !el.getAttribute('style')) el.removeAttribute('style');
+}
 
 /**
  * Covers `el` with a layer of the host's own (a `<div data-feedgrab-overlay>` with an open shadow
- * root, appended as its last child). The layer is part of the page's own layout: it scrolls with
- * the element in any scroller, and the page's headers and menus stay above it. It ignores the
- * pointer, and feedgrab never reads it as feed content. Aligned to the element's border box
- * while it resizes (no-op without layout).
+ * root, appended as its last child). The layer is pure CSS (`position: absolute; inset: 0`), so
+ * nothing is measured: it covers the element in any layout and scrolls with it in any scroller.
+ * While a layer is on it, the element gets `position: relative` (when it was static) and
+ * `isolation: isolate`, so the layer paints above the element's own parts while the page's headers
+ * and menus stay above both; `remove()` puts back its inline styles. The layer ignores the pointer,
+ * and feedgrab never reads it as feed content. An element with `display: contents` has no box to
+ * cover.
  * @example const { root } = overlayItem(item.element, { attr: 'data-my-veil' });
  */
 export function overlayItem(el: Element, opts: { attr?: string } = {}): ItemOverlay {
@@ -31,26 +72,12 @@ export function overlayItem(el: Element, opts: { attr?: string } = {}): ItemOver
   if (opts.attr) host.setAttribute(opts.attr, '');
   host.setAttribute('style', HOST_STYLE);
   const root = host.attachShadow({ mode: 'open' });
+  const h = held.get(el) ?? { n: 0, had: el.hasAttribute('style'), saved: {} };
+  held.set(el, h);
+  h.n++;
   el.appendChild(host);
-  const layout = hasLayout(doc);
+  hold(el, h, host);
   let removed = false;
-
-  // Absolute with no offsets keeps the layer at its static position, so it moves with the
-  // element; the margins then shift it onto the element's border box.
-  const align = () => {
-    if (removed || !layout || !el.isConnected) return;
-    const r = el.getBoundingClientRect();
-    const s = host.style;
-    s.width = `${r.width}px`;
-    s.height = `${r.height}px`;
-    const h = host.getBoundingClientRect();
-    s.marginLeft = `${(Number.parseFloat(s.marginLeft) || 0) + r.left - h.left}px`;
-    s.marginTop = `${(Number.parseFloat(s.marginTop) || 0) + r.top - h.top}px`;
-  };
-  const Observer = getWindow(doc)?.ResizeObserver;
-  const resize = layout && Observer ? new Observer(align) : undefined;
-  resize?.observe(el);
-  align();
 
   return {
     host,
@@ -58,12 +85,15 @@ export function overlayItem(el: Element, opts: { attr?: string } = {}): ItemOver
     sync() {
       if (removed) return;
       if (host.parentNode !== el) el.appendChild(host);
-      align();
+      hold(el, h, host);
     },
     remove() {
+      if (removed) return;
       removed = true;
-      resize?.disconnect();
       host.remove();
+      if (--h.n) return;
+      held.delete(el);
+      release(el, h);
     },
   };
 }
