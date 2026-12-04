@@ -8,3 +8,4 @@ v0.9.0 aa93d692fae602196923a8ded62c90e0533adae8 v0.9.0: overlayItem, a host's ow
 v0.10.0 58d60911ff1ca8e370db997c212790d9a8a32f64 v0.10.0: describePageItem (feedgrab/page): the page a host has open as a feed, an item of a feed or a plain page, with the item ids the host's feeds give it
 v0.11.0 125cca52fe4e2309bcae1e9194baa14ba29c80be v0.11.0: describePage ignores a head left over from another page (single-page apps) and reports it as stale
 v0.12.0 f5f609f4712872cdd55df57a21f6b05e27c67f89 v0.12.0: overlayItem covers its item with CSS, so its layer holds its place in any layout and paints above the item's own parts
+v0.13.0 a35e53f2c18476c2fe0241a8f1b97091856aeb37 v0.13.0: overlayItem can block the pointer, so a host's layer keeps hovers and clicks from the item under it; the IIFE budget is 125 KB
