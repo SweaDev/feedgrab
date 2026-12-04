@@ -242,7 +242,7 @@ disposeDocument(doc);
 | `openOverlay(doc, proposals, opts?)` | overlay | Confirm/edit UI with a draggable, collapsible panel (`title`, `position`, `onMove`); resolves with a `SiteProfile`. |
 | `pickElement(doc, { filter?, signal? })` | overlay | Let the user click an element. |
 | `createHighlighter(doc, layer)` | overlay | Outline page elements from a host's own shadow-root layer (`set`, `refresh`, `destroy`), without touching them. |
-| `overlayItem(el, { attr? })` | overlay | A host's own shadow-root layer inside an item (`host`, `root`, `sync`, `remove`): it covers the item, scrolls with it, stays under the page's headers and menus, and ignores the pointer. feedgrab never reads it as content. |
+| `overlayItem(el, { attr? })` | overlay | A host's own shadow-root layer inside an item (`host`, `root`, `sync`, `remove`): pure CSS, so it covers the item in any layout, scrolls with it, paints above the item's own parts, stays under the page's headers and menus, and ignores the pointer. While it is on, the item gets `position: relative` (if static) and `isolation: isolate`. feedgrab never reads it as content. |
 | `DEFAULT_THEME` / `DARK_THEME` / `themeToCss(theme)` | overlay | Light and dark overlay themes, and the `--fd-*` CSS of a theme. |
 | `describePage(doc, url)` | page | An item's own page as `ItemContent` plus `url` (canonical), `siteName` and `oembedUrl`: kind, title, author, date, text, images and playable media from JSON-LD, Open Graph/Twitter cards, page `video`/`audio`/PDF embeds and known providers. A head left over from another page (a single-page app moved on: its URL and title both disagree with the page's) is ignored and `stale: true` is set, so a host can fetch `url` and describe that instead. Never fetches. |
 | `describePageItem(doc, url, { profiles?, ignoreParams? })` | page | The page a host has open as something to keep like a feed item: `role` (`feed` when a feed of the matching profile shows items there, `item` for a page of one item on a host with profiles, else `page`), `id` and `ids` (the `FeedItem.id`s the host's feeds would give a link to it, per descriptor permalink rules, for matching stored items), the canonical `url`, `feed` (descriptor, type, item count) and `content` (`describePage`). Read-only; never fetches. |
@@ -316,7 +316,7 @@ Detection, the overlay, iteration, and `ingest` never change the page DOM. The t
 on every fixture by comparing DOM snapshots. The page changes only when **you** call
 `removeItem`/`removeParts`, and `dispose({ restore: true })` undoes those removals, or
 `overlayItem`, whose layer (a `<div data-feedgrab-overlay>`) feedgrab skips everywhere it reads
-items and `remove()` takes away.
+items, and whose `remove()` takes the layer away and puts back the item's inline styles.
 
 ## Development
 
