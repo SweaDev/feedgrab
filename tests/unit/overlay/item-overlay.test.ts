@@ -129,3 +129,29 @@ test('adding or removing overlays emits no feed events', async () => {
   await tick();
   expect(events).toEqual([]);
 });
+
+test('a blocking layer takes the pointer and keeps presses from the page; hovers pass', async () => {
+  const { feed } = await socialFeed();
+  const el = feed.items()[0]!.element;
+  const o = overlayItem(el, { block: true });
+  const seen: string[] = [];
+  for (const t of ['click', 'mousedown', 'pointerdown', 'pointerover'])
+    el.addEventListener(t, () => seen.push(t));
+  const control = el.ownerDocument.createElement('button');
+  let pressed = 0;
+  control.addEventListener('click', () => pressed++);
+  o.root.append(control);
+  const Ev = el.ownerDocument.defaultView!.Event;
+  const fire = (t: string, at: EventTarget = o.host) =>
+    at.dispatchEvent(new Ev(t, { bubbles: true, composed: true }));
+  expect(o.host.style.pointerEvents).toBe('auto');
+  for (const t of ['click', 'mousedown', 'pointerdown', 'pointerover']) fire(t);
+  fire('click', control);
+  expect(seen).toEqual(['pointerover']);
+  expect(pressed).toBe(1);
+  o.block(false);
+  expect(o.host.style.pointerEvents).toBe('none');
+  fire('click');
+  expect(seen).toEqual(['pointerover', 'click']);
+  o.remove();
+});
