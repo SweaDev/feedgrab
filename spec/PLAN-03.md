@@ -38,6 +38,6 @@ A single-page app that moves to another page changes the URL, `document.title` a
 - `PageDescription.stale?: true` tells a host that can fetch the URL to describe the fetched document instead.
 
 ## Public API
-02 exports plus `feedgrab/page`: `describePageItem`. Types: `PageItem`, `PageItemOptions`. `PageDescription.stale` (v0.11.0).
+02 exports plus `feedgrab/page`: `describePageItem`. Types: `PageItem`, `PageItemOptions`. `PageDescription.stale` (v0.11.0). `overlayItem`'s `block` option and `ItemOverlay.block()` (v0.13.0).
 
 ## Decisions
