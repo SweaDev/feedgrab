@@ -52,7 +52,7 @@ Spec: `spec/SPEC-03.md`. Plan: `spec/PLAN-03.md` (cited by section). Notes: `spe
   - Files: `src/overlay/item-overlay.ts`, `scripts/check-size.ts`, `tests/unit/overlay/item-overlay.test.ts`, `tests/e2e/item-overlay.spec.ts`, `spec/NOTES-03.md`, `spec/PLAN-03.md`, `spec/SPEC-03.md`, `README.md`, `AGENTS.md`
   - Accept: with `block`, the layer takes the pointer (`elementFromPoint` over a link in the item is the layer), presses and clicks on it reach no listener on the item and follow no link, hover events still bubble, and controls in its shadow root still get clicks; `block(false)` lets everything through again; the IIFE stays within 125 KB; `bun run check` and the e2e pass.
   - Commit: `feat(overlay): overlayItem can block the pointer (T63)`
-- [ ] **T64 — Docs and version 0.13.0**
+- [x] **T64 — Docs and version 0.13.0**
   - Depends: T63
   - Files: `README.md`, `package.json`, `src/index.ts`, `tests/unit/smoke.test.ts`
   - Accept: full Definition of Done; tag `v0.13.0`.
