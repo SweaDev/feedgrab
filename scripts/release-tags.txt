@@ -7,3 +7,4 @@ v0.8.0 b1b69e8855760625599520f03a775b83fd79b8c7 v0.8.0: item pages: describePage
 v0.9.0 aa93d692fae602196923a8ded62c90e0533adae8 v0.9.0: overlayItem, a host's own layer inside an item that scrolls with it and stays under the page's headers; feedgrab skips such layers everywhere it reads items
 v0.10.0 58d60911ff1ca8e370db997c212790d9a8a32f64 v0.10.0: describePageItem (feedgrab/page): the page a host has open as a feed, an item of a feed or a plain page, with the item ids the host's feeds give it
 v0.11.0 125cca52fe4e2309bcae1e9194baa14ba29c80be v0.11.0: describePage ignores a head left over from another page (single-page apps) and reports it as stale
+v0.12.0 f5f609f4712872cdd55df57a21f6b05e27c67f89 v0.12.0: overlayItem covers its item with CSS, so its layer holds its place in any layout and paints above the item's own parts
