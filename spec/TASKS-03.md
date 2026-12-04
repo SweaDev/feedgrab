@@ -32,7 +32,7 @@ Spec: `spec/SPEC-03.md`. Plan: `spec/PLAN-03.md` (cited by section). Notes: `spe
 
 ## Phase S — A layer that holds its place (v0.12.0)
 
-- [ ] **T61 — `overlayItem` covers its item with CSS**
+- [x] **T61 — `overlayItem` covers its item with CSS**
   - Depends: T55
   - Read: NOTES-02 T55
   - Files: `src/overlay/item-overlay.ts`, `tests/unit/overlay/item-overlay.test.ts`, `tests/e2e/item-overlay.spec.ts`, `spec/NOTES-03.md`, `README.md`
