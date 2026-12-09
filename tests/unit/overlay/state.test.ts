@@ -111,3 +111,7 @@ test('toProfile keeps only accepted feeds, confirmed, with normalized rule ids',
   expect(p.feeds[0]!.exclude[0]!.id).toMatch(/^r_/);
   expect(p.feeds[0]!.exclude[0]!.origin).toBe('user');
 });
+
+test('initState with a bad URL throws INVALID_PROFILE', () => {
+  expect(() => initState([], { url: 'not a url' })).toThrow('Not a valid URL');
+});
