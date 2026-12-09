@@ -19,8 +19,12 @@ const names = readdirSync(FIXTURES)
   .map((f) => f.replace('.expected.json', ''));
 
 describe('fixture catalog', () => {
-  test('has expected files', () => {
-    expect(names.length).toBeGreaterThanOrEqual(11);
+  test('every top-level fixture but the infinite-scroll chunks has its expected file', () => {
+    const pages = readdirSync(FIXTURES)
+      .filter((f) => f.endsWith('.html') && !f.startsWith('infinite-chunk-'))
+      .map((f) => f.replace('.html', ''))
+      .sort();
+    expect([...names].sort()).toEqual(pages);
   });
 
   for (const name of names) {
