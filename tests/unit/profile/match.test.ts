@@ -56,3 +56,8 @@ test('ties are resolved lexically', () => {
   const tie = [p('example.com', '/x*'), p('example.com', '/*y')];
   expect(matchProfile('https://example.com/xy', tie)?.pathPattern).toBe('/*y');
 });
+
+test('an unparsable URL matches no profile', () => {
+  const p: SiteProfile = { version: 1, hostname: 'a.test', pathPattern: '**', feeds: [] };
+  expect(matchProfile('not a url', [p])).toBeUndefined();
+});
