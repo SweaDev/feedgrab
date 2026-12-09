@@ -16,7 +16,7 @@ Spec: `spec/SPEC-04.md`. Plan: `spec/PLAN-04.md` (cited by section). Notes: `spe
   - Files: `src/feed/observer.ts`, `src/feed/unified-feed.ts`, `tests/unit/feed/observer.test.ts`
   - Accept: a re-attached item whose status changed reports the old one as `prevStatus`; no placeholder set; `stats` holds at most 100 entries; `bun run check` passes.
   - Commit: `fix(feed): re-attached items report their previous status, no placeholder or stats growth (T66)`
-- [ ] **T67 — `hasLayout` and ignored tags**
+- [x] **T67 — `hasLayout` and ignored tags**
   - Depends: none
   - Files: `src/env/dom.ts`, `tests/unit/env/dom.test.ts`
   - Accept: a document measured before layout is measured again later; `svg`/`path`/`script` are ignored by `localName` in HTML and XHTML; `bun run check` passes.
