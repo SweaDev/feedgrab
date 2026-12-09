@@ -147,3 +147,32 @@ test('a blocking overlayItem keeps hovers and clicks from the item; unblocked, t
   expect(result.blocked).toEqual({ hash: '', itemClicks: 0 });
   expect(result.openHit).toBe(true);
 });
+
+test('a blocking overlayItem on a link item follows no link; unblocked, it does', async ({
+  page,
+}) => {
+  await openFixture(page, 'social-feed');
+  const result = await page.evaluate(async () => {
+    const FD = (globalThis as unknown as PageGlobal).Feedgrab;
+    const feeds = await FD.detectFeeds(document);
+    const feed = FD.openFeed(document, FD.createProfile({ url: location.href, feeds }));
+    const item = feed.items()[0]!.element as HTMLElement;
+    const link = document.createElement('a');
+    link.href = '#followed';
+    item.replaceWith(link);
+    link.append(item);
+    const o = FD.overlayItem(link, { block: true });
+    link.scrollIntoView({ block: 'center' });
+    const r = link.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    (hit as HTMLElement).click();
+    const blocked = { onLayer: hit === o.host, hash: location.hash };
+    o.block(false);
+    (document.elementFromPoint(x, y) as HTMLElement).click();
+    return { blocked, after: location.hash };
+  });
+  expect(result.blocked).toEqual({ onLayer: true, hash: '' });
+  expect(result.after).toBe('#followed');
+});
