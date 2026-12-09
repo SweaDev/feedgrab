@@ -1,7 +1,7 @@
 import type { ContentKind, ImageInfo, ItemContent, MediaInfo, PageDescription } from '../types';
 import { toIsoDate } from './fields';
 import { mediaFromElement, parseDuration } from './media';
-import { resolveProvider } from './providers';
+import { FILE_PROVIDER, resolveProvider } from './providers';
 import { absoluteUrl } from './url';
 
 type Json = Record<string, unknown>;
@@ -172,7 +172,7 @@ export function describePage(doc: Document, url: string): PageDescription {
     ogKind(meta.get('og:type')) ??
     (ogVideo ? 'video' : ogAudio ? 'audio' : undefined) ??
     elementMedia?.kind ??
-    (provider && provider.provider !== 'file' ? provider.kind : undefined);
+    (provider && provider.provider !== FILE_PROVIDER ? provider.kind : undefined);
   if (kindHint === 'video' || kindHint === 'audio' || kindHint === 'pdf') {
     const m: MediaInfo = { kind: kindHint };
     const direct =
@@ -187,17 +187,17 @@ export function describePage(doc: Document, url: string): PageDescription {
     for (const e of embeds) {
       if (!e) continue;
       const p = resolveProvider(e);
-      if (p?.provider === 'file' && !m.url) m.url = e;
+      if (p?.provider === FILE_PROVIDER && !m.url) m.url = e;
       else if (!m.embedUrl) m.embedUrl = p?.embedUrl ?? e;
-      if (p && p.provider !== 'file' && !m.provider)
+      if (p && p.provider !== FILE_PROVIDER && !m.provider)
         [m.provider, m.providerId] = [p.provider, p.id];
     }
-    if (provider && provider.provider !== 'file') {
+    if (provider && provider.provider !== FILE_PROVIDER) {
       m.provider ??= provider.provider;
       m.providerId ??= provider.id;
       if (!m.embedUrl && provider.embedUrl) m.embedUrl = provider.embedUrl;
     }
-    if (kindHint === 'pdf' && !m.url && provider?.provider === 'file') m.url = canonical;
+    if (kindHint === 'pdf' && !m.url && provider?.provider === FILE_PROVIDER) m.url = canonical;
     const mime = clean(node.encodingFormat) || meta.get('og:video:type') || elementMedia?.mime;
     if (mime && m.url) m.mime = mime;
     const poster = abs(str(node.thumbnailUrl)) ?? abs(meta.get('og:image')) ?? elementMedia?.poster;
