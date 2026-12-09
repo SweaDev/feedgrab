@@ -105,7 +105,7 @@ Spec: `spec/SPEC-04.md`. Plan: `spec/PLAN-04.md` (cited by section). Notes: `spe
   - Files: `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `package.json`, `AGENTS.md`, `CLAUDE.md`, `spec/PLAN-03.md`
   - Accept: CI runs `check-size`; Node 24 and a pinned Bun in the workflows; `engines`; the source map lists every module and entry; PLAN-03 release rows complete.
   - Commit: `ci: check the bundle size; docs: source map and spec 04 (T82)`
-- [ ] **T83 — A README that invites**
+- [x] **T83 — A README that invites**
   - Depends: T82
   - Files: `README.md`, `docs/API.md`, `docs/LLM.md`, `docs/DEVELOPMENT.md`, `docs/images/overlay.png`, `scripts/screenshot.ts`
   - Accept: a short README (pitch, badges, overlay picture, an example per mode, install, links); the full API and LLM setup in `docs/`; signed, annotated, main-only release steps.
