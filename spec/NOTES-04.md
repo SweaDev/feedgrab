@@ -1,0 +1,5 @@
+# feedgrab 04: implementation notes
+
+Places where the code intentionally differs from `PLAN-04.md`, and judgment calls. Format: `- T<nn>|<topic>: <decision> — <reason>`.
+
+- T65|scope: 04 comes from an audit of feedgrab and Ghostify at the user's request; the work goes to the session branch and the tags stay local in `scripts/release-tags.txt`. Ghostify's v8 adopts §2 once v0.14.x is released.
