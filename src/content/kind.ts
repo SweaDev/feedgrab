@@ -1,11 +1,14 @@
-import type { ContentKind, FeedContentType } from '../types';
+import type { ContentKind, FeedContentType, MediaInfo } from '../types';
 import type { FoundMedia } from './media';
 import { FEED_KIND_SHARE, IMAGE_MAX_TEXT, KIND_CONFIDENCE } from './score';
 
 const round = (n: number) => Math.round(n * 1e4) / 1e4;
 
-/** The order kinds are listed in (and ties are broken by). */
+/** Every item content kind, in the order kinds are listed in (and ties are broken by). */
 export const CONTENT_KINDS: readonly ContentKind[] = ['post', 'image', 'video', 'audio', 'pdf'];
+
+/** The kinds of playable media (`MediaInfo.kind`): what a viewer plays or shows in a player. */
+export const MEDIA_KINDS: readonly MediaInfo['kind'][] = ['video', 'audio', 'pdf'];
 
 /** Signals that decide an item's kind. */
 export type KindSignals = { media: FoundMedia | null; images: number; textLength: number };
