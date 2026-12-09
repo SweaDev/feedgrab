@@ -27,10 +27,15 @@ export function pathMatches(pattern: string, path: string): boolean {
   return globMatch(segments(pattern), segments(path));
 }
 
-/** Host specificity: 2 for an exact match (incl. port), 1 for `*.domain` (subdomains only), 0 otherwise. */
+/**
+ * Host specificity: 3 for an exact match (incl. port), 2 for the `www.` host of a bare pattern
+ * (`dev.to` matches `www.dev.to`), 1 for `*.domain` (subdomains only), 0 otherwise.
+ */
 export function hostSpecificity(pattern: string, url: URL): number {
   const p = pattern.toLowerCase();
-  if (p === url.host.toLowerCase()) return 2;
+  const host = url.host.toLowerCase();
+  if (p === host) return 3;
+  if (!p.startsWith('*.') && !p.startsWith('www.') && host === `www.${p}`) return 2;
   if (!p.startsWith('*.')) return 0;
   const [name = '', port] = p.slice(2).split(':');
   if (port !== undefined && port !== url.port) return 0;
