@@ -1,4 +1,3 @@
-import { normalizeRule } from '../profile/normalize';
 import { evaluateSelector } from '../selector/evaluate';
 import type { SelectorRule } from '../types';
 import type { BuiltinRule } from './builtin';
