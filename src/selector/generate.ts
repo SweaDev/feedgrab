@@ -1,4 +1,4 @@
-import { elementChildren } from '../env/dom';
+import { childPosition, elementChildren } from '../env/dom';
 import { isStableClass, isStableToken, stableClasses } from '../signature/classes';
 import type { Selector } from '../types';
 
@@ -73,9 +73,7 @@ function uniqueIn(doc: Document, sel: string, el: Element): boolean {
 }
 
 function nthChild(el: Element): string {
-  const parent = el.parentElement;
-  const index = parent ? elementChildren(parent).indexOf(el) + 1 : 1;
-  return `${el.tagName.toLowerCase()}:nth-child(${index})`;
+  return `${el.tagName.toLowerCase()}:nth-child(${childPosition(el)})`;
 }
 
 /** Best simple selector distinguishing `el` among its siblings. */
