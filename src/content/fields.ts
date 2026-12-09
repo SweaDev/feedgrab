@@ -1,5 +1,6 @@
 import { isOverlayHost } from '../env/dom';
 import { cleanText, normalizeText } from '../env/text';
+import { HEADING } from '../selector/attrs';
 import { evaluateSelector } from '../selector/evaluate';
 import type { FieldName, FieldRule, ImageInfo } from '../types';
 import { parseDuration } from './media';
@@ -15,8 +16,6 @@ export const URL_FIELDS: ReadonlySet<FieldName> = new Set([
 ]);
 const URL_ATTRS = ['src', 'href', 'poster', 'content', 'data-src', 'srcset'];
 
-/** Where headings are. */
-export const HEADING = 'h1, h2, h3, h4, h5, h6, [role="heading"]';
 /** Where authors are, most explicit first. */
 export const AUTHOR = [
   '[itemprop="author"] [itemprop="name"]',
