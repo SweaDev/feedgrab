@@ -116,3 +116,43 @@ test('container removed permanently → feed:lost after the timeout', async () =
   ]);
   feed.dispose();
 });
+
+test('a re-attached item whose status changed reports the status it had', async () => {
+  const doc = loadFixture('infinite-base');
+  const feeds = (await detectFeeds(doc)).map((d) => ({
+    ...d,
+    exclude: [
+      ...d.exclude,
+      {
+        kind: 'selector' as const,
+        selector: { type: 'css' as const, value: '.sponsored' },
+        scope: 'item' as const,
+      },
+    ],
+  }));
+  const feed = openFeed(doc, createProfile({ url: doc.URL, feeds }), { live: true });
+  await tick();
+  const updates: string[] = [];
+  feed.on('item:updated', (i, prev) => updates.push(`${prev}->${i.status}`));
+  const stream = doc.getElementById('stream')!;
+  const third = stream.children[2]!;
+  const clone = third.cloneNode(true) as Element;
+  clone.classList.add('sponsored');
+  third.remove();
+  await tick();
+  stream.insertBefore(clone, stream.children[2]!);
+  await tick();
+  expect(updates).toEqual(['kept->excluded']);
+  feed.dispose();
+});
+
+test('the observer keeps the durations of the last 100 batches', async () => {
+  const { doc, feed } = await liveFeed('infinite-base');
+  const stream = doc.getElementById('stream')!;
+  for (let i = 0; i < 105; i++) {
+    stream.appendChild(doc.createElement('span'));
+    await tick();
+  }
+  expect(feed.observer!.stats.length).toBe(100);
+  feed.dispose();
+});
