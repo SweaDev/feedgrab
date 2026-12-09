@@ -1,6 +1,9 @@
 import { expect, test } from 'bun:test';
 import { detectFeeds } from '../../../src/detect/detect';
+import { findCandidates } from '../../../src/detect/heuristic';
+import { refineWithLlm } from '../../../src/detect/llm-refine';
 import type { FeedgrabError } from '../../../src/errors';
+import { resolveBackend } from '../../../src/llm/backend';
 import { loadFixture } from '../../helpers/dom';
 import { fnBackend } from '../../helpers/mock-llm';
 
@@ -117,4 +120,19 @@ test('the LLM content type is kept and only field selectors that find something'
   });
   const [plain] = await detectFeeds(doc, { llm: fnBackend(() => ({ feeds: [feed()] })) });
   expect(plain!.content).toBeUndefined();
+});
+
+test('a repeated heuristic descriptor comes back once on the error and merge paths', async () => {
+  const doc = loadFixture('two-feeds');
+  const [first] = findCandidates(doc);
+  const twice = [first!, first!];
+  const failing = resolveBackend(
+    fnBackend(() => {
+      throw new Error('offline');
+    }),
+  );
+  const onError = await refineWithLlm(doc, twice, failing, { onLlmError: () => {} });
+  expect(onError.length).toBe(1);
+  const empty = await refineWithLlm(doc, twice, resolveBackend(fnBackend(() => ({ feeds: [] }))));
+  expect(empty.length).toBe(1);
 });
