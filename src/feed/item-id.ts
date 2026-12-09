@@ -3,8 +3,6 @@ import { hashString } from '../env/hash';
 import { normalizeText, textLength } from '../env/text';
 import type { Selector } from '../types';
 
-export { canonicalUrl, findPermalink };
-
 /** The id of an item whose canonical permalink is `url` (as `canonicalUrl` returns it). */
 export const permalinkId = (url: string) => `i_${hashString(`L|${url}`)}`;
 
@@ -52,15 +50,4 @@ export function itemIdentity(
   if (textLength(el) >= minItemTextLength)
     return { id: `i_${hashString(`T|${normalizeText(el, 500)}`)}` };
   return null;
-}
-
-/** Stable item id (see `itemIdentity`). */
-export function itemId(
-  el: Element,
-  baseUrl: string,
-  minItemTextLength = 10,
-  permalink?: Selector,
-  params?: readonly string[],
-): string | null {
-  return itemIdentity(el, baseUrl, minItemTextLength, permalink, params)?.id ?? null;
 }
