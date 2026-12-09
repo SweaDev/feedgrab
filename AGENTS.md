@@ -1,9 +1,9 @@
 # AGENTS.md
 
 Guide for coding agents working in this repo. Read it before you start; it's meant to save you from
-re-reading the whole codebase. For the details behind it, see the current spec set: `spec/SPEC-03.md`
-(requirements), `spec/PLAN-03.md` (design), `spec/TASKS-03.md` and `spec/NOTES-03.md` (places where
-the code intentionally differs from the plan). v1 and 02 are in the `-01` and `-02` files. `README.md` is the
+re-reading the whole codebase. For the details behind it, see the current spec set: `spec/SPEC-04.md`
+(requirements), `spec/PLAN-04.md` (design), `spec/TASKS-04.md` and `spec/NOTES-04.md` (places where
+the code intentionally differs from the plan). v1, 02 and 03 are in the `-01`, `-02` and `-03` files. `README.md` is the
 user-facing API doc.
 
 ## Working with the user
@@ -65,7 +65,8 @@ per item (`kept` / `excluded` / `pending`). It runs unchanged in three modes: br
 content script, headless browser (injected IIFE bundle), and server (Bun/Node + happy-dom). v1
 (tasks T01–T40 in `spec/TASKS-01.md`) is complete. The 02 spec (T41–T56) makes it **semantic**: it
 reports what kind of content a feed and each item hold, and collects their typed attributes. The 03
-spec describes the page a host has open as a feed, an item of a feed or a plain page.
+spec (T57–T64) describes the page a host has open as a feed, an item of a feed or a plain page. The 04
+spec (T65–T84) fixes what an audit found, makes public the rules hosts had copied, and tidies the docs.
 
 ## Commands
 
@@ -219,17 +220,17 @@ Package entry points (`package.json` `exports`): `.` → `src/index.ts`, `./over
 - Never weaken a test or relax a threshold to make it pass. Heuristic tuning goes only through the
   constants in `detect/score.ts`, and must be logged.
 - Changing the public API? Update `src/index.ts` (or the relevant entry), `tests/unit/api.test.ts`
-  (which asserts the export list), the README API table, and the Public API section of the current plan (`spec/PLAN-03.md`).
+  (which asserts the export list), the README API table, and the Public API section of the current plan (`spec/PLAN-04.md`).
 
 ## Spec and decision log
 
-- The current design is `spec/PLAN-03.md` (earlier: `spec/PLAN-01.md`, `spec/PLAN-02.md`). When the
+- The current design is `spec/PLAN-04.md` (earlier: `spec/PLAN-01.md` to `spec/PLAN-03.md`). When the
   code must deviate, append `- T<nn>|<topic>: <decision> — <reason>` to the current NOTES file
-  (`spec/NOTES-03.md`),
+  (`spec/NOTES-04.md`),
   and update SPEC/PLAN if the deviation changes documented behaviour. Finished spec sets are frozen;
   their line references no longer constrain edits.
 - New work that is planned as tasks follows the TASKS format: Depends / Read / Files / Do / Accept /
-  Commit. Work that doesn't fit the current spec starts the next numbered set (`SPEC-04`, …).
+  Commit. Work that doesn't fit the current spec starts the next numbered set (`SPEC-05`, …).
 
 ## Git and releases
 
