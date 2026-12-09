@@ -53,7 +53,12 @@ function rank(p: SiteProfile, hostSpec: number): number[] {
  * @example matchProfile(location.href, profiles)
  */
 export function matchProfile(url: string | URL, profiles: SiteProfile[]): SiteProfile | undefined {
-  const u = new globalThis.URL(String(url));
+  let u: URL;
+  try {
+    u = new globalThis.URL(String(url));
+  } catch {
+    return undefined;
+  }
   const matches = profiles
     .map((p) => ({ p, host: hostSpecificity(p.hostname, u) }))
     .filter(({ p, host }) => host > 0 && pathMatches(p.pathPattern, u.pathname))
