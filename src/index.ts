@@ -6,8 +6,14 @@ export {
   fieldRuleFor,
   suggestFields,
 } from './content/describe';
+export { CONTENT_KINDS, MEDIA_KINDS } from './content/kind';
 export type { MediaProvider, ProviderMatch } from './content/providers';
-export { registerProvider, resolveProvider } from './content/providers';
+export {
+  FILE_PROVIDER,
+  providerLabel,
+  registerProvider,
+  resolveProvider,
+} from './content/providers';
 export { detectFeeds } from './detect/detect';
 export { detectFromSelector, inspectFromElement } from './detect/inspect';
 export { suggestPermalinkParams, suggestPermalinks } from './detect/permalink';
@@ -19,6 +25,7 @@ export {
   structureCoverage,
   suggestStructure,
 } from './detect/structure';
+export { OVERLAY_ATTR } from './env/dom';
 export type { ErrorCode } from './errors';
 export { FeedgrabError } from './errors';
 export type { BuiltinRule } from './exclude/builtin';
