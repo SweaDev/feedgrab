@@ -16,6 +16,8 @@ export const CLASSIFIER_DEFAULTS: ClassifierOptions = {
 
 const CACHE_SIZE = 5000;
 const RETRY_DELAY_MS = 500;
+/** How long a failed verdict stands before the item may be asked about again. */
+const ERROR_TTL_MS = 60_000;
 
 type Entry = { key: string; text: string; criteria: string[] };
 
@@ -26,12 +28,14 @@ export function classifierKey(text: string, criteria: string[]): string {
 
 /**
  * Batches item texts to the LLM (`classify` task) with an LRU verdict cache, bounded
- * concurrency, one retry and abort on dispose.
+ * concurrency, one retry and abort on dispose. Failed verdicts expire after `ERROR_TTL_MS`.
  */
 export class LlmClassifier {
   private readonly opts: ClassifierOptions;
   private readonly onError?: (e: FeedgrabError) => void;
   private readonly cache = new Map<string, LlmVerdict>();
+  /** When each failed verdict in `cache` expires. */
+  private readonly errorUntil = new Map<string, number>();
   private readonly pending = new Set<string>();
   private queue: Entry[] = [];
   private inFlight = new Set<AbortController>();
@@ -50,6 +54,7 @@ export class LlmClassifier {
 
   /** Cached verdict, `'pending'` while queued/in flight, or undefined when unknown. */
   verdict(key: string): LlmVerdict | 'pending' | undefined {
+    this.expire(key);
     const v = this.cache.get(key);
     if (v) {
       this.cache.delete(key);
@@ -63,6 +68,7 @@ export class LlmClassifier {
   enqueue(items: { key: string; text: string }[], criteria: string[]): void {
     if (this.disposed || criteria.length === 0) return;
     for (const { key, text } of items) {
+      this.expire(key);
       if (this.cache.has(key) || this.pending.has(key)) continue;
       this.pending.add(key);
       this.queue.push({ key, text: text.slice(0, this.opts.maxItemChars), criteria });
@@ -83,9 +89,18 @@ export class LlmClassifier {
     this.inFlight.clear();
     if (this.timer !== null) timers.clearTimeout(this.timer);
     this.timer = null;
+    this.errorUntil.clear();
     this.queue = [];
     this.pending.clear();
     this.listeners.clear();
+  }
+
+  /** Drops a failed verdict whose time is up, so the item is classified again. */
+  private expire(key: string): void {
+    const until = this.errorUntil.get(key);
+    if (until === undefined || timers.now() < until) return;
+    this.errorUntil.delete(key);
+    this.cache.delete(key);
   }
 
   private pump(): void {
@@ -133,27 +148,27 @@ export class LlmClassifier {
     };
     let lastError: unknown;
     for (let attempt = 0; attempt < 2; attempt++) {
-      if (attempt > 0) {
-        await new Promise<void>((resolve) => timers.setTimeout(resolve, RETRY_DELAY_MS));
-      }
+      if (attempt > 0) await this.wait(RETRY_DELAY_MS, ac.signal);
       if (this.disposed || ac.signal.aborted) return;
+      let verdicts: [string, LlmVerdict][];
       try {
         const res = await this.backend(req, { signal: ac.signal });
-        if (this.disposed || ac.signal.aborted) return;
         const byId = new Map(res.results.map((r) => [r.id, r]));
-        this.settle(
-          batch.map((e) => {
-            const r = byId.get(e.key);
-            const exclude = !!r && r.exclude && r.confidence >= this.opts.minConfidence;
-            const verdict: LlmVerdict = { exclude, confidence: r?.confidence ?? 0 };
-            if (r?.criteriaIndex !== undefined) verdict.criteriaIndex = r.criteriaIndex;
-            return [e.key, verdict];
-          }),
-        );
-        return;
+        verdicts = batch.map((e) => {
+          const r = byId.get(e.key);
+          const exclude = !!r && r.exclude && r.confidence >= this.opts.minConfidence;
+          const verdict: LlmVerdict = { exclude, confidence: r?.confidence ?? 0 };
+          if (r?.criteriaIndex !== undefined) verdict.criteriaIndex = r.criteriaIndex;
+          return [e.key, verdict];
+        });
       } catch (e) {
         lastError = e;
+        continue;
       }
+      if (this.disposed || ac.signal.aborted) return;
+      // Outside the try: a listener's error must not count as a failed request.
+      this.settle(verdicts);
+      return;
     }
     if (this.disposed || ac.signal.aborted) return;
     this.settle(batch.map((e) => [e.key, { exclude: false, confidence: 0, error: true }]));
@@ -164,12 +179,37 @@ export class LlmClassifier {
     for (const [key, v] of results) {
       this.pending.delete(key);
       this.cache.set(key, v);
+      if (v.error) this.errorUntil.set(key, timers.now() + ERROR_TTL_MS);
+      else this.errorUntil.delete(key);
       if (this.cache.size > CACHE_SIZE) {
         const oldest = this.cache.keys().next().value;
-        if (oldest !== undefined) this.cache.delete(oldest);
+        if (oldest !== undefined) {
+          this.cache.delete(oldest);
+          this.errorUntil.delete(oldest);
+        }
       }
     }
     const keys = results.map(([k]) => k);
-    for (const cb of this.listeners) cb(keys);
+    for (const cb of this.listeners) {
+      try {
+        cb(keys);
+      } catch (e) {
+        this.onError?.(toFeedgrabError(e, 'LISTENER_ERROR'));
+      }
+    }
+  }
+
+  /** Waits `ms`, or less when `signal` aborts (dispose), so no timer outlives the classifier. */
+  private wait(ms: number, signal: AbortSignal): Promise<void> {
+    return new Promise<void>((resolve) => {
+      if (signal.aborted) return resolve();
+      const t = timers.setTimeout(done, ms);
+      function done() {
+        timers.clearTimeout(t);
+        signal.removeEventListener('abort', done);
+        resolve();
+      }
+      signal.addEventListener('abort', done, { once: true });
+    });
   }
 }
