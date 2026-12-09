@@ -1,5 +1,5 @@
 import { isOverlayHost } from '../env/dom';
-import { normalizeText } from '../env/text';
+import { cleanText, normalizeText } from '../env/text';
 import { evaluateSelector } from '../selector/evaluate';
 import type { FieldName, FieldRule, ImageInfo } from '../types';
 import { parseDuration } from './media';
@@ -15,10 +15,8 @@ export const URL_FIELDS: ReadonlySet<FieldName> = new Set([
 ]);
 const URL_ATTRS = ['src', 'href', 'poster', 'content', 'data-src', 'srcset'];
 
-const clean = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
-
 /** Where headings are. */
-export const HEADING = 'h1, h2, h3, h4, [role="heading"]';
+export const HEADING = 'h1, h2, h3, h4, h5, h6, [role="heading"]';
 /** Where authors are, most explicit first. */
 export const AUTHOR = [
   '[itemprop="author"] [itemprop="name"]',
@@ -133,7 +131,7 @@ export function readField(
   if (source === 'html') return cleanHtml(el, base);
   if (source === 'text') {
     if (name === 'publishedAt') return toIsoDate(el.getAttribute('datetime') ?? el.textContent);
-    const t = clean(normalizeText(el, Number.POSITIVE_INFINITY));
+    const t = cleanText(normalizeText(el, Number.POSITIVE_INFINITY));
     return t || undefined;
   }
   const attrs = rule.attr ? [rule.attr] : URL_ATTRS;
@@ -149,7 +147,7 @@ export function readField(
     } else if (name === 'duration') {
       const s = parseDuration(v);
       if (s) return String(s);
-    } else return clean(v);
+    } else return cleanText(v);
   }
   return undefined;
 }
@@ -163,14 +161,16 @@ export function findTitle(el: Element, permalink: Element | null): string | unde
     el.querySelector(HEADING) ??
     el.querySelector('[itemprop="headline"], [itemprop="name"]') ??
     el.querySelector('figcaption');
-  const t = clean(node?.textContent);
+  const t = cleanText(node?.textContent);
   if (t) return t;
-  const label = clean(permalink?.getAttribute('aria-label') ?? permalink?.getAttribute('title'));
+  const label = cleanText(
+    permalink?.getAttribute('aria-label') ?? permalink?.getAttribute('title'),
+  );
   if (label) return label;
   // A permalink that is a timestamp ("Oct 11", "5h") is not a title.
   if (!permalink || permalink.querySelector('time') || permalink.localName === 'time')
     return undefined;
-  const text = clean(permalink.textContent);
+  const text = cleanText(permalink.textContent);
   return text && text.length <= 200 && text.split(' ').length >= 2 ? text : undefined;
 }
 
@@ -178,7 +178,7 @@ export function findTitle(el: Element, permalink: Element | null): string | unde
 export function findAuthor(el: Element): string | undefined {
   for (const sel of AUTHOR) {
     for (const node of el.querySelectorAll(sel)) {
-      const t = clean(node.textContent);
+      const t = cleanText(node.textContent);
       if (t && t.length <= 80) return t;
     }
   }
@@ -208,13 +208,13 @@ export function findText(
     .filter(
       (p) => !p.closest(HEADING) && !p.parentElement?.closest(DESCRIPTION) && !p.matches(META),
     )
-    .map((p) => clean(p.textContent))
+    .map((p) => cleanText(p.textContent))
     .filter((t) => t && t !== title);
   let text = [...new Set(paras)].join(' ');
   if (!text && fallback) {
     const copy = el.cloneNode(true) as Element;
     for (const n of copy.querySelectorAll(NOISE)) n.remove();
-    text = clean(copy.textContent);
+    text = cleanText(copy.textContent);
     if (title) text = text.replace(title, '').trim();
   }
   if (!text) return undefined;
@@ -265,7 +265,7 @@ export function findImages(el: Element, base: string): ImageInfo[] {
         base,
       );
       if (srcset) info.srcset = srcset;
-      const alt = clean(node.getAttribute('alt'));
+      const alt = cleanText(node.getAttribute('alt'));
       if (alt) info.alt = alt;
       const w = Number.parseInt(node.getAttribute('width') ?? '', 10);
       const h = Number.parseInt(node.getAttribute('height') ?? '', 10);
