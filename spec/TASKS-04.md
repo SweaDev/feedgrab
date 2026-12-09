@@ -21,7 +21,7 @@ Spec: `spec/SPEC-04.md`. Plan: `spec/PLAN-04.md` (cited by section). Notes: `spe
   - Files: `src/env/dom.ts`, `tests/unit/env/dom.test.ts`
   - Accept: a document measured before layout is measured again later; `svg`/`path`/`script` are ignored by `localName` in HTML and XHTML; `bun run check` passes.
   - Commit: `fix(env): hasLayout re-measures until a page lays out; ignored tags by localName (T67)`
-- [ ] **T68 — A blocking layer follows no link**
+- [x] **T68 — A blocking layer follows no link**
   - Depends: none
   - Files: `src/overlay/item-overlay.ts`, `tests/e2e/item-overlay.spec.ts`, `tests/fixtures/e2e/*` as needed
   - Accept: with `block`, clicking the layer over an item that is an `<a>` (and one inside an `<a>`) doesn't navigate; `block(false)` restores it; e2e passes.
