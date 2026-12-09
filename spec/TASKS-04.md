@@ -60,7 +60,7 @@ Spec: `spec/SPEC-04.md`. Plan: `spec/PLAN-04.md` (cited by section). Notes: `spe
   - Files: `src/profile/match.ts`, `tests/unit/profile/match.test.ts`, `tests/unit/content/page-item.test.ts`
   - Accept: a `dev.to` profile matches `https://www.dev.to/` below an exact `www.dev.to` profile and above `*.dev.to`; `describePageItem` on `www.` uses it; `bun run check` passes.
   - Commit: `feat(profile): a bare-host profile also matches its www host (T74)`
-- [ ] **T75 — `itemIdFor`**
+- [x] **T75 — `itemIdFor`**
   - Depends: T73
   - Files: `src/feed/item-id.ts`, `src/content/page-item.ts`, `src/index.ts`, `tests/unit/feed/item-id.test.ts`, `tests/unit/api.test.ts`
   - Accept: `itemIdFor(link, { descriptor, ignoreParams })` equals the `FeedItem.id` a feed with that descriptor gives the link; `describePageItem` ids unchanged; `bun run check` passes.
