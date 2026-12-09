@@ -25,3 +25,14 @@ export function descriptorFromCandidate(
     confirmed: false,
   };
 }
+
+/** The first of each id, in order (`detectFeeds` never returns two descriptors with one id). */
+export function uniqueById<T>(xs: readonly T[], idOf: (x: T) => string): T[] {
+  const seen = new Set<string>();
+  return xs.filter((x) => {
+    const id = idOf(x);
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
