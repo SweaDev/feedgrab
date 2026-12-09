@@ -81,7 +81,7 @@ Spec: `spec/SPEC-04.md`. Plan: `spec/PLAN-04.md` (cited by section). Notes: `spe
   - Files: `scripts/build.ts`, `package.json`, `scripts/node-smoke.mjs`, `tests/unit/build.test.ts` as needed
   - Accept: `bun run build` writes `dist/proxy/*` with no `run-model` chunk importing `ai`; each export maps the condition; node-smoke imports the proxy tree; full Definition of Done.
   - Commit: `feat(build): feedgrab-proxy-only export condition without the model runner (T78)`
-- [ ] **T79 — Docs and version 0.14.0**
+- [x] **T79 — Docs and version 0.14.0**
   - Depends: T74–T78
   - Files: `README.md`, `spec/PLAN-04.md`, `package.json`, `src/index.ts`, `tests/unit/smoke.test.ts`, `scripts/release-tags.txt`
   - Accept: README API rows; full Definition of Done; tag `v0.14.0`.
