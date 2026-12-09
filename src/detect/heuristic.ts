@@ -1,4 +1,4 @@
-import { hasLayout, IGNORED_TAGS, isHiddenStatic } from '../env/dom';
+import { hasLayout, isHiddenStatic, isIgnoredTag } from '../env/dom';
 import { dominantSignature } from '../signature/signature';
 import type { Candidate } from '../types';
 import { compareDocumentOrder, itemChildren, largestGroup } from './candidate';
@@ -44,7 +44,7 @@ export function findCandidates(doc: Document, opts: FindCandidatesOptions = {}):
     }
     for (let i = children.length - 1; i >= 0; i--) {
       const c = children[i] as Element;
-      if (!IGNORED_TAGS.has(c.tagName)) stack.push(c);
+      if (!isIgnoredTag(c)) stack.push(c);
     }
   }
 
