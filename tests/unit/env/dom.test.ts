@@ -6,6 +6,7 @@ import {
   hasLayout,
   isElement,
   isHiddenStatic,
+  isIgnoredTag,
   isParsedDocument,
 } from '../../../src/env/dom';
 
@@ -35,4 +36,22 @@ test('element helpers', () => {
   expect(elementChildren(ul).length).toBe(2);
   expect(getWindow(d)).not.toBeNull();
   expect(isParsedDocument(d)).toBe(false);
+});
+
+test('hasLayout measures a live document again until it lays out', () => {
+  const d = doc('<p>x</p>');
+  expect(hasLayout(d)).toBe(false);
+  const rect = { width: 800, height: 600 } as DOMRect;
+  (d.body as unknown as { getBoundingClientRect: () => DOMRect }).getBoundingClientRect = () =>
+    rect;
+  expect(hasLayout(d)).toBe(true);
+});
+
+test('ignored tags match by localName, in any case', () => {
+  const d = doc('<svg><path d="M0 0"/></svg><script></script><div></div>');
+  const [svg, script, div] = Array.from(d.body.children);
+  expect(isIgnoredTag(svg!)).toBe(true);
+  expect(isIgnoredTag(svg!.firstElementChild!)).toBe(true);
+  expect(isIgnoredTag(script!)).toBe(true);
+  expect(isIgnoredTag(div!)).toBe(false);
 });
