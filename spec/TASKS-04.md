@@ -100,7 +100,7 @@ Spec: `spec/SPEC-04.md`. Plan: `spec/PLAN-04.md` (cited by section). Notes: `spe
   - Files: `tests/unit/content/article.test.ts`, `tests/unit/llm/run-model-stub.test.ts`, `tests/unit/profile/migrate.test.ts`, `tests/unit/fixtures.test.ts`, `tests/unit/api.test.ts`
   - Accept: the new tests pass; every top-level fixture has its expected file; `/llm` and `/overlay` export lists are exact.
   - Commit: `test: article, run-model stub, migrations, fixture pairs, exact entry exports (T81)`
-- [ ] **T82 — CI and AGENTS**
+- [x] **T82 — CI and AGENTS**
   - Depends: T79
   - Files: `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `package.json`, `AGENTS.md`, `CLAUDE.md`, `spec/PLAN-03.md`
   - Accept: CI runs `check-size`; Node 24 and a pinned Bun in the workflows; `engines`; the source map lists every module and entry; PLAN-03 release rows complete.
