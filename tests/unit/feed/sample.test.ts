@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
-import { canonicalUrl, permalinkId } from '../../../src/feed/item-id';
+import { canonicalUrl } from '../../../src/detect/permalink';
+import { permalinkId } from '../../../src/feed/item-id';
 import { captureSample } from '../../../src/feed/sample';
 import { openFeed } from '../../../src/feed/unified-feed';
 import { createProfile, parseProfile, serializeProfile } from '../../../src/profile/profile';
