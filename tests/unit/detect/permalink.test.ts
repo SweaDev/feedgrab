@@ -108,3 +108,11 @@ test('suggestPermalinkParams and candidate params report coverage and uniqueness
   expect(top!.params).toEqual(params);
   expect(suggestPermalinkParams([], BASE)).toEqual([]);
 });
+
+test('suggestPermalinks with no samples scores the reference alone', () => {
+  const doc = parseHtml(`<main>${post('ann', '1')}</main>`, BASE);
+  const reference = doc.querySelector('article')!;
+  const found = suggestPermalinks([], BASE, { reference });
+  expect(found.length).toBeGreaterThan(0);
+  expect(found.every((c) => Number.isFinite(c.score))).toBe(true);
+});
