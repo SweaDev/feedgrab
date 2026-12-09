@@ -15,6 +15,8 @@ export type ProviderMatch = {
 /** A media provider: recognizes its page, share and embed URLs. */
 export type MediaProvider = {
   name: string;
+  /** Display name, e.g. `YouTube` (`providerLabel`); the name when unset. */
+  label?: string;
   /** Returns a match for the URL, or null when it isn't this provider's. */
   match(url: URL): Omit<ProviderMatch, 'provider'> | null;
 };
@@ -25,6 +27,7 @@ const ID = /^[\w-]{4,}$/;
 
 const youtube: MediaProvider = {
   name: 'youtube',
+  label: 'YouTube',
   match(u) {
     const h = host(u);
     const s = seg(u);
@@ -42,6 +45,7 @@ const youtube: MediaProvider = {
 
 const vimeo: MediaProvider = {
   name: 'vimeo',
+  label: 'Vimeo',
   match(u) {
     const h = host(u);
     const s = seg(u);
@@ -58,6 +62,7 @@ const vimeo: MediaProvider = {
 
 const dailymotion: MediaProvider = {
   name: 'dailymotion',
+  label: 'Dailymotion',
   match(u) {
     const h = host(u);
     const s = seg(u);
@@ -81,6 +86,7 @@ const SPOTIFY_TYPES: Record<string, MediaInfo['kind']> = {
 
 const spotify: MediaProvider = {
   name: 'spotify',
+  label: 'Spotify',
   match(u) {
     if (host(u) !== 'open.spotify.com') return null;
     const s = seg(u).filter((p) => !/^intl-/.test(p) && p !== 'embed');
@@ -97,6 +103,7 @@ const spotify: MediaProvider = {
 
 const soundcloud: MediaProvider = {
   name: 'soundcloud',
+  label: 'SoundCloud',
   match(u) {
     const h = host(u);
     if (h === 'w.soundcloud.com') {
@@ -116,6 +123,9 @@ const soundcloud: MediaProvider = {
     };
   },
 };
+
+/** `ProviderMatch.provider` / `MediaInfo.provider` of a direct media file (not a provider's page). */
+export const FILE_PROVIDER = 'file';
 
 const FILES: Record<string, { kind: MediaInfo['kind']; mime: string }> = {
   mp4: { kind: 'video', mime: 'video/mp4' },
@@ -154,6 +164,14 @@ export function registerProvider(provider: MediaProvider): () => void {
 }
 
 /**
+ * Display name of a provider (`youtube` → `YouTube`): its `label` when registered with one, else
+ * the name as given. Hosts show it next to a media item.
+ */
+export function providerLabel(name: string): string {
+  return registry.find((p) => p.name === name)?.label ?? name;
+}
+
+/**
  * Resolves a page, share or embed URL to its media provider, id, kind and embed URL, or a direct
  * media file to its kind and mime type (`provider: 'file'`, id = the URL). Null for anything else.
  */
@@ -172,5 +190,5 @@ export function resolveProvider(url: string): ProviderMatch | null {
     } catch {}
   }
   const file = fileKind(u.href);
-  return file ? { provider: 'file', id: u.href, ...file } : null;
+  return file ? { provider: FILE_PROVIDER, id: u.href, ...file } : null;
 }
