@@ -14,7 +14,7 @@ import type {
 import { extractContent } from './extract';
 import { AUTHOR, DESCRIPTION, HEADING, readField, URL_FIELDS } from './fields';
 import { parseDuration } from './media';
-import { resolveProvider } from './providers';
+import { FILE_PROVIDER, resolveProvider } from './providers';
 import { absoluteUrl } from './url';
 
 const round = (n: number) => Math.round(n * 1e4) / 1e4;
@@ -93,8 +93,8 @@ function plausible(field: FieldName, el: Element, base: string): boolean {
     if (!url) return el.localName === 'video' || el.localName === 'audio';
     const p = resolveProvider(url);
     return field === 'mediaUrl'
-      ? p?.provider === 'file' || el.localName !== 'a'
-      : !!p && p.provider !== 'file';
+      ? p?.provider === FILE_PROVIDER || el.localName !== 'a'
+      : !!p && p.provider !== FILE_PROVIDER;
   }
   if (field === 'duration') {
     if (el.children.length && !el.hasAttribute('datetime') && !el.hasAttribute('content'))
