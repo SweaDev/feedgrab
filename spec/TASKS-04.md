@@ -36,7 +36,7 @@ Spec: `spec/SPEC-04.md`. Plan: `spec/PLAN-04.md` (cited by section). Notes: `spe
   - Files: `src/exclude/engine.ts`, `tests/unit/exclude/engine.test.ts`
   - Accept: an include `:scope > .x` rescues a part `.x` that a builtin excludes; `bun run check` passes.
   - Commit: `fix(exclude): relative CSS include rules rescue parts (T70)`
-- [ ] **T71 — Suggestion edge cases**
+- [x] **T71 — Suggestion edge cases**
   - Depends: none
   - Files: `src/detect/permalink.ts`, `src/selector/generate.ts`, `src/detect/structure.ts`, tests under `tests/unit/{detect,selector}/`
   - Accept: `suggestPermalinks([], …)` scores are numbers; a positional selector inside an item holding an overlay host matches the intended element; `bun run check` passes.
