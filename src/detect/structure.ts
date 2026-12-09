@@ -1,5 +1,7 @@
 import { childPosition } from '../env/dom';
+import { round4 } from '../env/num';
 import { normalizeText } from '../env/text';
+import { NAMING_ATTRS, quoted } from '../selector/attrs';
 import { evaluateSelector } from '../selector/evaluate';
 import { cssEscape } from '../selector/generate';
 import { stableClasses } from '../signature/classes';
@@ -15,7 +17,6 @@ import type {
 /** Elements of an item that can be parts of its structure. */
 const PARTS =
   'a[href], time, h1, h2, h3, h4, h5, h6, [role="heading"], img, picture, video, p, blockquote, button, [role="button"], [data-testid]';
-const ATTRS = ['data-testid', 'data-test', 'itemprop', 'role'];
 /** Tags too generic to be a part's selector on their own. */
 const GENERIC = new Set(['div', 'span', 'section', 'li']);
 /** A more specific selector wins over a broader one that covers at most this much more. */
@@ -26,8 +27,6 @@ const MIN_ITEMS_FOR_REQUIRED = 3;
 const PEER_SHARE = 0.5;
 const MAX_TEXT = 60;
 
-const round = (n: number) => Math.round(n * 1e4) / 1e4;
-const quoted = (v: string) => `"${v.replace(/["\\]/g, '\\$&')}"`;
 const css = (value: string): Selector => ({ type: 'css', value });
 
 function first(root: Element, sel: Selector): Element | null {
@@ -55,7 +54,7 @@ function label(el: Element): string {
 export function selectorCandidates(root: Element, el: Element): string[] {
   const tag = el.localName;
   const out: string[] = [];
-  for (const attr of ATTRS) {
+  for (const attr of NAMING_ATTRS) {
     const v = el.getAttribute(attr);
     if (v && v.length <= 40) out.push(`${tag}[${attr}=${quoted(v)}]`);
   }
@@ -120,7 +119,7 @@ export function suggestStructure(
       selector: css(pick.value),
       required: false,
       label: label(el),
-      coverage: round(pick.cov),
+      coverage: round4(pick.cov),
       text: text.trim().slice(0, MAX_TEXT),
       order,
       positional: pick.value.startsWith(':scope >'),
