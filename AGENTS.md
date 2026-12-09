@@ -255,7 +255,7 @@ AI SDK code, for content scripts that only talk to a backend through a proxy.
   Commits that slipped through are fixed by `scripts/resign-history.sh`, which gives them the
   user's identity (`--fix-identity`, dates kept).
 - **Commits:** one file per commit, with a single-line message, a conventional prefix (`feat(scope):`,
-  `fix:`, `test:`, `docs:`, `build:`, `ci:`, `chore:`) and no body. Order the commits so they are
+  `fix:`, `test:`, `docs:`, `build:`, `ci:`, `chore:`, `refactor:`) and no body. Order the commits so they are
   easy to review:
   - a dependency goes before its user. If function A in file X uses function B in file Y, commit
     Y (with B) before X (with A).
