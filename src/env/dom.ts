@@ -21,6 +21,17 @@ export function elementChildren(el: Element): Element[] {
   return Array.from(el.children).filter((c) => !c.hasAttribute(OVERLAY_ATTR));
 }
 
+/**
+ * 1-based position of `el` among its parent's element children, overlay hosts included, as CSS
+ * `:nth-child` (or `:nth-of-type` with `ofType`) counts it.
+ */
+export function childPosition(el: Element, ofType = false): number {
+  const parent = el.parentElement;
+  if (!parent) return 1;
+  const siblings = Array.from(parent.children);
+  return (ofType ? siblings.filter((c) => c.localName === el.localName) : siblings).indexOf(el) + 1;
+}
+
 const layoutCache = new WeakMap<Document, boolean>();
 
 /**
