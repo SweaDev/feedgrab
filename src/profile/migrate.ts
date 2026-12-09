@@ -5,8 +5,8 @@ import { CURRENT_PROFILE_VERSION } from './schema';
 export const migrations: Record<number, (p: Record<string, unknown>) => Record<string, unknown>> =
   {};
 
-/** Upgrades a raw profile object to the current version. */
-export function migrate(raw: unknown): unknown {
+/** Upgrades a raw profile object to the current version (`to`, for tests of the step loop). */
+export function migrate(raw: unknown, to = CURRENT_PROFILE_VERSION): unknown {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new FeedgrabError('INVALID_PROFILE', 'Profile must be an object', { issues: [] });
   }
@@ -17,14 +17,14 @@ export function migrate(raw: unknown): unknown {
       issues: [{ path: ['version'], message: 'Expected a positive integer' }],
     });
   }
-  if (version > CURRENT_PROFILE_VERSION) {
+  if (version > to) {
     throw new FeedgrabError(
       'UNSUPPORTED_PROFILE_VERSION',
-      `Profile version ${version} is newer than supported (${CURRENT_PROFILE_VERSION})`,
+      `Profile version ${version} is newer than supported (${to})`,
       { version },
     );
   }
-  for (let v = version; v < CURRENT_PROFILE_VERSION; v++) {
+  for (let v = version; v < to; v++) {
     const step = migrations[v];
     if (!step) throw new FeedgrabError('UNSUPPORTED_PROFILE_VERSION', `No migration from v${v}`);
     p = { ...step(p), version: v + 1 };
