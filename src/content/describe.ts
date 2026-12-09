@@ -1,5 +1,6 @@
 import { feedType } from '../content/kind';
 import { selectorCandidates } from '../detect/structure';
+import { round4 } from '../env/num';
 import { checkDescriptor } from '../feed/check';
 import { generateSelector } from '../selector/generate';
 import type {
@@ -16,8 +17,6 @@ import { AUTHOR, DESCRIPTION, HEADING, readField, URL_FIELDS } from './fields';
 import { parseDuration } from './media';
 import { FILE_PROVIDER, resolveProvider } from './providers';
 import { absoluteUrl } from './url';
-
-const round = (n: number) => Math.round(n * 1e4) / 1e4;
 
 /** Every attribute a field rule can locate, in report order. */
 export const FIELD_NAMES: readonly FieldName[] = [
@@ -108,7 +107,7 @@ function plausible(field: FieldName, el: Element, base: string): boolean {
 
 function coverage(items: Element[], field: FieldName, rule: FieldRule, base: string): number {
   if (!items.length) return 0;
-  return round(
+  return round4(
     items.filter((it) => readField(it, field, rule, base) !== undefined).length / items.length,
   );
 }
@@ -217,7 +216,7 @@ export function describeFeed(
       reference >= 0 ? contentField(contents[reference] as ItemContent, field) : undefined;
     const s: FieldSummary = {
       field,
-      coverage: contents.length ? round(have / contents.length) : 0,
+      coverage: contents.length ? round4(have / contents.length) : 0,
       ruled: !!descriptor.content?.fields?.[field],
     };
     if (value !== undefined) s.value = value;
