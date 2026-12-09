@@ -63,6 +63,7 @@ export async function openOverlay(
     throw new FeedgrabError('OVERLAY_NO_LAYOUT', 'The overlay needs a rendered page');
   }
   const url = opts.url ?? doc.URL;
+  let state: OverlayState = initState(proposals, { url, existing: opts.existing });
   const mounted = mountHost(doc, { theme: opts.theme, customCss: opts.customCss });
   const highlighter = createHighlighter(doc, mounted.layer);
   const frame = framePanel(mounted.panel, {
@@ -72,7 +73,6 @@ export async function openOverlay(
   });
   let flash: Element | null = null;
   let flashTimer: unknown = null;
-  let state: OverlayState = initState(proposals, { url, existing: opts.existing });
   let preview: UnifiedFeed | null = null;
   let previewTimer: unknown = null;
   let pickAbort: AbortController | null = null;
