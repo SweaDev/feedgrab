@@ -1,11 +1,10 @@
 import type { LanguageModel } from 'ai';
-import { FeedgrabError } from '../errors';
 import {
   ClassifyResponseSchema,
   DetectResponseSchema,
   type LlmRequest,
-  LlmRequestSchema,
   type LlmResponse,
+  parseLlmRequest,
 } from './contract';
 import { classifyPrompt, detectPrompt } from './prompts';
 import { generateStructured } from './structured';
@@ -21,13 +20,7 @@ export async function handleLlmRequest(
   model: LanguageModel,
   opts: { signal?: AbortSignal } = {},
 ): Promise<LlmResponse> {
-  const parsed = LlmRequestSchema.safeParse(req);
-  if (!parsed.success) {
-    throw new FeedgrabError('LLM_BAD_REQUEST', 'Malformed LLM request', {
-      issues: parsed.error.issues,
-    });
-  }
-  const r: LlmRequest = parsed.data;
+  const r: LlmRequest = parseLlmRequest(req);
   if (r.task === 'detect') {
     return generateStructured({
       model,
