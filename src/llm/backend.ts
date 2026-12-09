@@ -1,8 +1,8 @@
 import type { LanguageModel } from 'ai';
-import { toFeedgrabError } from '../errors';
+import { FeedgrabError, toFeedgrabError } from '../errors';
 import type { LlmBackend } from '../types';
 import type { LlmRequest, ResponseFor } from './contract';
-import { validateResponse } from './proxy';
+import { isLanguageModel, validateResponse } from './proxy';
 
 /** A backend that answers validated responses. */
 export type ResolvedBackend = <R extends LlmRequest>(
@@ -24,6 +24,11 @@ export function resolveBackend(b: LlmBackend): ResolvedBackend {
         throw toFeedgrabError(e, 'LLM_UNAVAILABLE');
       }
       return validateResponse(req.task, res) as never;
+    };
+  }
+  if (!isLanguageModel(b)) {
+    return async () => {
+      throw new FeedgrabError('LLM_CONFIG', 'llm must be a proxy function or a LanguageModel');
     };
   }
   const model = b as LanguageModel;
