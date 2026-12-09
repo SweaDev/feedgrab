@@ -1,6 +1,6 @@
 import { findPermalink } from '../detect/permalink';
 import type { MediaInfo, Selector } from '../types';
-import { fileKind, resolveProvider } from './providers';
+import { FILE_PROVIDER, fileKind, resolveProvider } from './providers';
 import { absoluteUrl } from './url';
 
 /** Media found in an item, and which signal found it. */
@@ -78,7 +78,7 @@ export function mediaFromElement(el: Element, base: string): MediaInfo | null {
     if (height) m.height = height;
     if (url) {
       const p = resolveProvider(url);
-      if (p && p.provider !== 'file') Object.assign(m, providerFields(p));
+      if (p && p.provider !== FILE_PROVIDER) Object.assign(m, providerFields(p));
     }
     return m;
   }
@@ -90,7 +90,7 @@ export function mediaFromElement(el: Element, base: string): MediaInfo | null {
       return { kind: 'pdf', url: src, mime: 'application/pdf' };
     }
     const p = resolveProvider(src);
-    if (p && p.provider !== 'file') {
+    if (p && p.provider !== FILE_PROVIDER) {
       const m: MediaInfo = { kind: p.kind, ...providerFields(p) };
       const width = num(f.getAttribute('width'));
       const height = num(f.getAttribute('height'));
@@ -112,7 +112,7 @@ function fromLink(href: string, type: string | null): MediaInfo | null {
   if (type === 'application/pdf') return { kind: 'pdf', url: href, mime: 'application/pdf' };
   const p = resolveProvider(href);
   if (!p) return null;
-  if (p.provider === 'file') {
+  if (p.provider === FILE_PROVIDER) {
     const m: MediaInfo = { kind: p.kind, url: href };
     if (p.mime) m.mime = p.mime;
     return m;
