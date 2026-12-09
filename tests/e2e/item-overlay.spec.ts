@@ -138,6 +138,8 @@ test('a blocking overlayItem keeps hovers and clicks from the item; unblocked, t
     const y = r.top + r.height / 2;
     const blockedHit = document.elementFromPoint(x, y) === o.host;
     (document.elementFromPoint(x, y) as HTMLElement).click();
+    // Firefox follows a link's fragment after the click returns: wait before reading the hash.
+    await new Promise((r) => setTimeout(r, 200));
     const blocked = { hash: location.hash, itemClicks };
     o.block(false);
     const openHit = document.elementFromPoint(x, y) === link;
@@ -166,11 +168,15 @@ test('a blocking overlayItem on a link item follows no link; unblocked, it does'
     const r = link.getBoundingClientRect();
     const x = r.left + r.width / 2;
     const y = r.top + r.height / 2;
+    // Firefox follows a link's fragment after the click returns: wait before reading the hash.
+    const settle = () => new Promise((r) => setTimeout(r, 200));
     const hit = document.elementFromPoint(x, y);
     (hit as HTMLElement).click();
+    await settle();
     const blocked = { onLayer: hit === o.host, hash: location.hash };
     o.block(false);
     (document.elementFromPoint(x, y) as HTMLElement).click();
+    await settle();
     return { blocked, after: location.hash };
   });
   expect(result.blocked).toEqual({ onLayer: true, hash: '' });
