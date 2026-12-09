@@ -26,7 +26,7 @@ Spec: `spec/SPEC-04.md`. Plan: `spec/PLAN-04.md` (cited by section). Notes: `spe
   - Files: `src/overlay/item-overlay.ts`, `tests/e2e/item-overlay.spec.ts`, `tests/fixtures/e2e/*` as needed
   - Accept: with `block`, clicking the layer over an item that is an `<a>` (and one inside an `<a>`) doesn't navigate; `block(false)` restores it; e2e passes.
   - Commit: `fix(overlay): a blocking layer prevents link navigation of anchor items (T68)`
-- [ ] **T69 — Unique descriptor ids with an LLM**
+- [x] **T69 — Unique descriptor ids with an LLM**
   - Depends: none
   - Files: `src/detect/detect.ts`, `src/detect/llm-refine.ts`, `tests/unit/detect/llm-refine.test.ts`
   - Accept: heuristic results with a repeated id come back once on the error, empty and merge paths; `bun run check` passes.
