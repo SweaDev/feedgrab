@@ -54,7 +54,7 @@ Spec: `spec/SPEC-04.md`. Plan: `spec/PLAN-04.md` (cited by section). Notes: `spe
 
 ## Phase V — What hosts need (v0.14.0)
 
-- [ ] **T74 — A bare-host profile matches its `www.` host**
+- [x] **T74 — A bare-host profile matches its `www.` host**
   - Depends: T73
   - Read: PLAN §2
   - Files: `src/profile/match.ts`, `tests/unit/profile/match.test.ts`, `tests/unit/content/page-item.test.ts`
