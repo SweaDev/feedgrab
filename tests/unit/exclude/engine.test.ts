@@ -19,7 +19,7 @@ const sel = (
 
 function ctx(
   exclude: Rule[] = [],
-  include: Rule[] = [],
+  include: SelectorRule[] = [],
   extra: Partial<EvaluationContext> = {},
 ): EvaluationContext {
   const descriptor: FeedDescriptor = {
