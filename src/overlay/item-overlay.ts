@@ -12,7 +12,8 @@ export type ItemOverlay = {
   remove(): void;
   /**
    * Whether the layer takes the pointer: hovers and presses land on it instead of the element's
-   * content, and presses and clicks stop at the layer (hover events still bubble, retargeted to it).
+   * content, and presses and clicks stop at the layer (hover events still bubble, retargeted to it);
+   * clicks follow no link, also when the element is or sits in one.
    */
   block(on: boolean): void;
 };
@@ -34,7 +35,12 @@ const PRESSES = [
   'touchstart',
   'touchend',
 ];
-const stop = (e: Event) => e.stopPropagation();
+/** Clicks whose default (following a link the item is, or sits in) a blocking layer prevents. */
+const CLICKS = new Set(['click', 'auxclick', 'dblclick']);
+const stop = (e: Event) => {
+  e.stopPropagation();
+  if (CLICKS.has(e.type)) e.preventDefault();
+};
 
 /** Per property: the inline value and priority the element had, and the value the layer set. */
 type Held = { n: number; had: boolean; saved: Record<string, [string, string, string]> };
