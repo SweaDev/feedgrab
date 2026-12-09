@@ -110,7 +110,7 @@ Spec: `spec/SPEC-04.md`. Plan: `spec/PLAN-04.md` (cited by section). Notes: `spe
   - Files: `README.md`, `docs/API.md`, `docs/LLM.md`, `docs/DEVELOPMENT.md`, `docs/images/overlay.png`, `scripts/screenshot.ts`
   - Accept: a short README (pitch, badges, overlay picture, an example per mode, install, links); the full API and LLM setup in `docs/`; signed, annotated, main-only release steps.
   - Commit: `docs: a short README with the API, LLM and development guides in docs/ (T83)`
-- [ ] **T84 — Version 0.14.1**
+- [x] **T84 — Version 0.14.1**
   - Depends: T80–T83
   - Files: `README.md`, `package.json`, `src/index.ts`, `tests/unit/smoke.test.ts`, `scripts/release-tags.txt`
   - Accept: full Definition of Done; tag `v0.14.1`.
