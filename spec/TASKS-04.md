@@ -41,7 +41,7 @@ Spec: `spec/SPEC-04.md`. Plan: `spec/PLAN-04.md` (cited by section). Notes: `spe
   - Files: `src/detect/permalink.ts`, `src/selector/generate.ts`, `src/detect/structure.ts`, tests under `tests/unit/{detect,selector}/`
   - Accept: `suggestPermalinks([], …)` scores are numbers; a positional selector inside an item holding an overlay host matches the intended element; `bun run check` passes.
   - Commit: `fix(selector): suggestions count positions as CSS does and never score NaN (T71)`
-- [ ] **T72 — Bad URLs throw `FeedgrabError` or match nothing**
+- [x] **T72 — Bad URLs throw `FeedgrabError` or match nothing**
   - Depends: none
   - Files: `src/profile/match.ts`, `src/profile/profile.ts`, `src/overlay/open-overlay.ts`, `src/types.ts`, tests under `tests/unit/profile/`
   - Accept: `matchProfile('nope', …)` is `undefined`; `createProfile` with a bad URL throws `INVALID_PROFILE`; `openOverlay` with a bad URL mounts nothing; `FeedDescriptor.include` is `SelectorRule[]`; `bun run check` passes.
