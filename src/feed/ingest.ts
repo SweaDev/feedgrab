@@ -20,7 +20,7 @@ export function ingestDocument(
 ): FeedItemImpl[] {
   const doc = toDocument(feed.doc, input);
   const docSeq = feed.nextDocSeq();
-  const baseUrl = opts.url ?? feed.doc.baseURI ?? feed.baseUrl;
+  const baseUrl = opts.url ?? feed.baseUrl;
   const added: FeedItemImpl[] = [];
   for (const state of feed.states.values()) {
     const elements = feed.safeContainers(doc, state).flatMap((c) => feed.safeItems(c, state));
