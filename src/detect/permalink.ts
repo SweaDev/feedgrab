@@ -1,13 +1,14 @@
+import { HEADING } from '../content/fields';
 import { childPosition } from '../env/dom';
+import { round4 } from '../env/num';
+import { NAMING_ATTRS, quoted } from '../selector/attrs';
 import { evaluateSelector } from '../selector/evaluate';
 import { cssEscape } from '../selector/generate';
 import { stableClasses } from '../signature/classes';
 import type { PermalinkCandidate, PermalinkOptions, PermalinkParam, Selector } from '../types';
 
 const TRACKING = /^(utm_.*|fbclid|gclid|mc_cid|mc_eid|ref|ref_src)$/i;
-const HEADING = 'h1, h2, h3, h4, h5, h6, [role="heading"]';
 const WORD_SEGMENT = /^[a-z][a-z_-]{1,30}$/i;
-const ATTRS = ['data-testid', 'data-test', 'itemprop', 'role'];
 const MAX_CANDIDATES = 30;
 const MAX_TEXT = 60;
 
@@ -118,8 +119,6 @@ export function findPermalink(el: Element, baseUrl: string, sel?: Selector): Ele
 
 // ---- suggestions ---------------------------------------------------------------------------
 
-const quoted = (v: string) => `"${v.replace(/["\\]/g, '\\$&')}"`;
-
 function firstLink(root: Element, css: string): Element | null {
   return linkBySelector(root, { type: 'css', value: css });
 }
@@ -130,7 +129,7 @@ function selectorCandidates(root: Element, a: Element): string[] {
   if ((a.getAttribute('rel') ?? '').split(/\s+/).includes('bookmark'))
     out.push('a[rel~="bookmark"]');
   if (a.classList.contains('u-url')) out.push('a.u-url');
-  for (const attr of ATTRS) {
+  for (const attr of NAMING_ATTRS) {
     const v = a.getAttribute(attr);
     if (v && v.length <= 40) out.push(`a[${attr}=${quoted(v)}]`);
   }
@@ -172,8 +171,6 @@ function relativeSelector(root: Element, a: Element, samples: Element[]): string
   return best;
 }
 
-const round = (n: number) => Math.round(n * 1e4) / 1e4;
-
 /** Per-param stats over canonical permalinks of `total` items, sorted by name. */
 function paramStats(urls: string[], total: number): PermalinkParam[] {
   const values = new Map<string, string[]>();
@@ -190,8 +187,8 @@ function paramStats(urls: string[], total: number): PermalinkParam[] {
     return {
       name,
       value: vs[0] ?? '',
-      coverage: total ? round(vs.length / total) : 0,
-      uniqueness: vs.length > 1 ? round(new Set(vs).size / vs.length) : 0,
+      coverage: total ? round4(vs.length / total) : 0,
+      uniqueness: vs.length > 1 ? round4(new Set(vs).size / vs.length) : 0,
     };
   });
 }
@@ -268,7 +265,7 @@ export function suggestPermalinks(
       selector: { type: 'css', value },
       url,
       text: text.trim().slice(0, MAX_TEXT),
-      score: round(score),
+      score: round4(score),
       params: paramStats(found, samples.length),
       order: ranked.length,
     });
