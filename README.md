@@ -25,8 +25,8 @@ Feedgrab is not published to npm yet. Each [GitHub release](https://github.com/S
 has a prebuilt package tarball attached. Install it by URL with any package manager:
 
 ```sh
-bun add https://github.com/SweaDev/feedgrab/releases/download/v0.13.1/feedgrab-0.13.1.tgz
-# or: npm i https://github.com/SweaDev/feedgrab/releases/download/v0.13.1/feedgrab-0.13.1.tgz
+bun add https://github.com/SweaDev/feedgrab/releases/download/v0.14.0/feedgrab-0.14.0.tgz
+# or: npm i https://github.com/SweaDev/feedgrab/releases/download/v0.14.0/feedgrab-0.14.0.tgz
 ```
 
 To upgrade, install the tarball URL of a newer release. Installing straight from the repository
@@ -52,11 +52,13 @@ Optional peer dependencies, install only what you use:
 | `feedgrab` | Core: detection, profiles, unified feed, removal helpers, `createLlmProxy` |
 | `feedgrab/overlay` | `openOverlay`, `pickElement`, `createHighlighter`, `overlayItem`, `DEFAULT_THEME`, `DARK_THEME`, `themeToCss` |
 | `feedgrab/server` | `parseHtml`, `disposeDocument` (happy-dom) |
-| `feedgrab/llm` | `handleLlmRequest`, `createModel`, `createModelFromEnv`, `readEnvConfig` |
+| `feedgrab/llm` | `handleLlmRequest`, `parseLlmRequest`, `createModel`, `createModelFromEnv`, `readEnvConfig`, `DEFAULT_BASE_URLS`, `LlmConfigSchema` |
 | `feedgrab/llm/providers` | `allProviders` (statically imports the four provider packages) |
 | `feedgrab/page` | `describePage`: an item's own page (fetched by you) as typed content; `describePageItem`: the page you have open as a feed, an item of a feed or a plain page, with the ids your feeds give it |
 | `feedgrab/article` | `extractArticle`: the page's main article (needs `@mozilla/readability`) |
 | `feedgrab/browser` | Prebuilt IIFE exposing a `Feedgrab` global (core + overlay) |
+
+Bundlers that set the **`feedgrab-proxy-only`** export condition get the same entries (`feedgrab`, `/overlay`, `/llm`, `/page`, `/article`) without the AI SDK model runner: pages that only pass `createLlmProxy` backends stay free of the `ai` package, and a `LanguageModel` backend there fails with `LLM_MODEL_UNSUPPORTED_IN_BUNDLE`. With Vite (or WXT): `resolve: { conditions: ['feedgrab-proxy-only', ...defaultClientConditions] }`.
 
 ## Quick start
 
@@ -216,6 +218,7 @@ disposeDocument(doc);
 | `suggestPermalinks(items, baseUrl, { reference? })` | core | Rank an item's links (default `items[0]`) as permalink candidates (`{ selector, url, text, score, params }`), checked against the other items. |
 | `suggestPermalinkParams(items, baseUrl, sel?)` | core | Query parameters of the items' permalinks (`{ name, value, coverage, uniqueness }`), to choose `permalinkParams` from. |
 | `canonicalUrl(href, baseUrl, keep?, drop?)` | core | The canonical permalink ids are based on (hash dropped, query sorted, `keep` only, else no tracking or `drop` params), or null. |
+| `itemIdFor(url, { baseUrl?, descriptor?, ignoreParams? })` | core | The id a feed gives an item linking to `url`, under a descriptor's `permalinkParams`/`permalinkIgnore` and your ignored params; `null` for a non-URL. Find a stored item from a link or an open page. |
 | `permalinkId(url)` | core | The item id for a canonical permalink, e.g. to re-key stored items after `permalinkParams`/`permalinkIgnore` change. |
 | `captureSample(doc, descriptor, { items?, maxBytes?, maxText?, reference? })` | core | Small stripped HTML copy of some of a feed's items (default 2, 20 KB) to check edited selectors offline: the reference item (given, else the one `findReferenceItem` picks for the descriptor's `structure`) plus the first ones. |
 | `suggestStructure(items, { reference?, requiredCoverage?, maxParts? })` | core | Parts of a well-formed item (`{ selector, required, label, coverage, text }`), to save as `descriptor.structure` after the user adjusts them. |
@@ -223,6 +226,8 @@ disposeDocument(doc);
 | `findReferenceItem(items, structure)` | core | Index of the first item with every required part and the most optional ones, or -1. |
 | `checkDescriptor(doc, descriptor, { baseUrl?, builtinExclusions? })` | core | Dry run on a page or saved sample: `{ items, withLink, matchingStructure, kinds, type }`. Read-only. |
 | `generateSelector(el, { root? })` | core | Robust CSS selector for any element: unique in the document, or relative to `root` (`:scope …`, first match is `el`) for permalinks, parts and field rules. |
+| `providerLabel(name)` / `FILE_PROVIDER` | core | A provider's display name (`youtube` → `YouTube`, a registered provider's `label`, else the name); the `provider` of a direct media file. |
+| `CONTENT_KINDS` / `MEDIA_KINDS` / `OVERLAY_ATTR` | core | Every item kind in order; the playable `MediaInfo` kinds; the attribute on every node feedgrab adds (`data-feedgrab-overlay`). |
 | `resolveProvider(url)` / `registerProvider(provider)` | core | Media provider, id, kind and embed URL of a page/share/embed link, or the kind and mime type of a direct media file; register more providers (returns an unregister function). |
 | `describeFeed(doc, descriptor, { baseUrl?, reference? })` | core | What a feed holds: `{ type, detected, kinds, fields, items, reference }`; per attribute the reference item's `value`, its `coverage` across items and whether a field rule set it. |
 | `suggestFields(items, { baseUrl, reference?, max? })` | core | Candidate field rules per attribute (`{ field, rule, coverage, value }`), ranked by coverage, for a picker. |
@@ -234,11 +239,11 @@ disposeDocument(doc);
 | `openFeed(doc, profile, opts?)` | core | Open the `UnifiedFeed`: `items()`, `iterate()`, `for await`, `on/off/once`, `ingest()`, `dispose({ restore? })`. |
 | `removeItem(item, { mode? })` / `removeParts(item, { mode? })` | core | `'hide'` (default) or `'detach'`; returns `{ restore(): boolean }`. |
 | `createProfile({ url, pathPattern?, feeds })` | core | Profile for a page type. |
-| `matchProfile(url, profiles)` | core | Most specific profile, or `undefined`. |
+| `matchProfile(url, profiles)` | core | Most specific profile, or `undefined` (also for a non-URL). A bare host (`dev.to`) also matches its `www.` host, below an exact `www.dev.to` profile. |
 | `serializeProfile(p)` / `parseProfile(s)` | core | Stable JSON / validated + migrated parse. |
 | `createLlmProxy(send)` | core | Page-side LLM backend that forwards requests and validates responses. |
 | `registerXPathEngine(engine)` | core | XPath fallback for DOMs without `document.evaluate`. |
-| `BUILTIN_RULES`, `CURRENT_PROFILE_VERSION`, `FeedgrabError` | core | Constants and the error class (`code`, `details`). |
+| `BUILTIN_RULES`, `CURRENT_PROFILE_VERSION`, `FeedgrabError`, `VERSION` | core | Constants and the error class (`code`, `details`). |
 | `openOverlay(doc, proposals, opts?)` | overlay | Confirm/edit UI with a draggable, collapsible panel (`title`, `position`, `onMove`); resolves with a `SiteProfile`. |
 | `pickElement(doc, { filter?, signal? })` | overlay | Let the user click an element. |
 | `createHighlighter(doc, layer)` | overlay | Outline page elements from a host's own shadow-root layer (`set`, `refresh`, `destroy`), without touching them. |
@@ -249,6 +254,7 @@ disposeDocument(doc);
 | `extractArticle(doc)` | article | The main article (`{ title, byline, siteName, html, text, excerpt, publishedAt }`) via Readability on a copy, or null. `html` is not sanitized. |
 | `parseHtml(html, url?)` / `disposeDocument(doc)` | server | Parse HTML with happy-dom (no scripts, no resource loading). |
 | `handleLlmRequest(req, model, opts?)` | llm | Host-side handler for proxied requests. |
+| `parseLlmRequest(value)` | llm | Validate a request that crossed a context boundary (message, HTTP body); throws `LLM_BAD_REQUEST`. |
 | `createModel(config, providers)` / `createModelFromEnv(providers, env?)` | llm | Build a `LanguageModel` from config (providers injected). |
 | `readEnvConfig(env?)` | llm | Read `FD_LLM_*`; `null` when no model is set. |
 | `allProviders` | llm/providers | Factories for ollama, openai, openrouter, gemini. |
