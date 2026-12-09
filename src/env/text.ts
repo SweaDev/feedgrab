@@ -27,3 +27,7 @@ export function normalizeText(el: Element, max = 2000): string {
 export function textLength(el: Element): number {
   return normalizeText(el, Number.POSITIVE_INFINITY).length;
 }
+
+/** Collapses whitespace and trims; non-strings become `''`. */
+export const cleanText = (s: unknown): string =>
+  typeof s === 'string' ? s.replace(/\s+/g, ' ').trim() : '';
