@@ -65,16 +65,6 @@ export function isHiddenStatic(el: Element): boolean {
   return style.display === 'none' || style.visibility === 'hidden';
 }
 
-/** Hidden in the rendered page. Only meaningful when `hasLayout`. */
-export function isHiddenRendered(el: Element): boolean {
-  const win = el.ownerDocument ? getWindow(el.ownerDocument) : null;
-  if (!win || typeof win.getComputedStyle !== 'function') return isHiddenStatic(el);
-  const cs = win.getComputedStyle(el);
-  if (cs.display === 'none' || cs.visibility === 'hidden') return true;
-  const r = el.getBoundingClientRect();
-  return r.width === 0 && r.height === 0;
-}
-
 /** Tags (lowercase `localName`) never considered as feeds or items. */
 export const IGNORED_TAGS = new Set([
   'script',
