@@ -115,3 +115,9 @@ Spec: `spec/SPEC-04.md`. Plan: `spec/PLAN-04.md` (cited by section). Notes: `spe
   - Files: `README.md`, `package.json`, `src/index.ts`, `tests/unit/smoke.test.ts`, `scripts/release-tags.txt`
   - Accept: full Definition of Done; tag `v0.14.1`.
   - Commit: `chore: version 0.14.1`
+- [ ] **T85 — A blocking layer covers an inline link around a card**
+  - Depends: T84
+  - Files: `src/overlay/item-overlay.ts`, `tests/unit/overlay/item-overlay.test.ts`, `tests/e2e/item-overlay.spec.ts`, `docs/API.md`, `AGENTS.md`, `README.md`, `package.json`, `src/index.ts`, `tests/unit/smoke.test.ts`, `scripts/release-tags.txt`
+  - Do: the v0.14.1 release failed in Firefox: an inline `<a>` wrapping a block item gave the layer a 0 px wide containing block. `overlayItem` makes such an element a block while covered (restored on remove); the e2e tests wait for Firefox's asynchronous fragment navigation before reading the hash.
+  - Accept: full Definition of Done with the Firefox e2e project; tag `v0.14.2`.
+  - Commit: `fix(overlay): cover an inline element that holds blocks (T85)`
