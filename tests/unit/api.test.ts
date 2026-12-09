@@ -63,15 +63,15 @@ test('feedgrab (core) value exports', () => {
 });
 
 test('feedgrab/llm, /llm/providers, /server, /overlay, /page, /article', () => {
-  for (const k of [
-    'handleLlmRequest',
+  expect(valueKeys(llm)).toEqual([
+    'DEFAULT_BASE_URLS',
+    'LlmConfigSchema',
     'createModel',
     'createModelFromEnv',
-    'readEnvConfig',
+    'handleLlmRequest',
     'parseLlmRequest',
-  ]) {
-    expect(typeof (llm as Record<string, unknown>)[k]).toBe('function');
-  }
+    'readEnvConfig',
+  ]);
   expect(Object.keys(providers.allProviders).sort()).toEqual([
     'gemini',
     'ollama',
@@ -81,10 +81,15 @@ test('feedgrab/llm, /llm/providers, /server, /overlay, /page, /article', () => {
   expect(valueKeys(server)).toEqual(['disposeDocument', 'parseHtml']);
   expect(valueKeys(page)).toEqual(['describePage', 'describePageItem']);
   expect(valueKeys(article)).toEqual(['extractArticle']);
-  expect(typeof overlay.openOverlay).toBe('function');
-  expect(typeof overlay.pickElement).toBe('function');
-  expect(typeof overlay.createHighlighter).toBe('function');
-  expect(typeof overlay.overlayItem).toBe('function');
+  expect(valueKeys(overlay)).toEqual([
+    'DARK_THEME',
+    'DEFAULT_THEME',
+    'createHighlighter',
+    'openOverlay',
+    'overlayItem',
+    'pickElement',
+    'themeToCss',
+  ]);
   expect(overlay.DARK_THEME.colorScheme).toBe('dark');
   expect(overlay.DEFAULT_THEME.colors.feed).toBe('#2563eb');
 });
