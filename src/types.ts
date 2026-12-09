@@ -40,7 +40,7 @@ export type FeedDescriptor = {
   container: Selector;
   item: Selector;
   exclude: Rule[];
-  include: Rule[];
+  include: SelectorRule[];
   source: 'heuristic' | 'llm' | 'inspect' | 'manual';
   confidence: number;
   confirmed: boolean;
