@@ -138,7 +138,8 @@ AI SDK code, for content scripts that only talk to a backend through a proxy.
   union and log it in the current NOTES file.
 - **Read-only invariant.** Detection, the overlay, iteration, and `ingest` must never mutate the
   page DOM. Only `removeItem`/`removeParts` do, marking nodes with `data-fd-removed`, and `overlayItem`, which
-  appends its own layer to an item (and sets `position`/`isolation` on it until removed).
+  appends its own layer to an item (and sets `position`/`isolation` on it until removed, and
+  `display: block` on an inline item that holds blocks).
   `tests/unit/feed/readonly.test.ts` compares DOM snapshots on every fixture. The overlay adds
   exactly one node, `<div data-feedgrab-overlay>` with an open shadow root (no custom
   elements).
