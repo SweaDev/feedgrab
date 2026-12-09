@@ -70,7 +70,7 @@ Spec: `spec/SPEC-04.md`. Plan: `spec/PLAN-04.md` (cited by section). Notes: `spe
   - Files: `src/content/kind.ts`, `src/content/providers.ts`, `src/env/dom.ts`, `src/overlay/host.ts`, `src/index.ts`, `tests/unit/content/providers.test.ts`, `tests/unit/api.test.ts`
   - Accept: `CONTENT_KINDS`, `MEDIA_KINDS`, `OVERLAY_ATTR`, `FILE_PROVIDER`, `providerLabel` exported; `providerLabel('youtube')` is `YouTube`, a registered provider's `label` wins, unknown names come back as given; `bun run check` passes.
   - Commit: `feat(content): export content kinds, the overlay attribute and provider labels (T76)`
-- [ ] **T77 — `parseLlmRequest`**
+- [x] **T77 — `parseLlmRequest`**
   - Depends: T73
   - Files: `src/llm/contract.ts`, `src/llm/index.ts`, `tests/unit/llm/contract.test.ts`, `tests/unit/api.test.ts`
   - Accept: a valid request comes back typed; anything else throws `LLM_BAD_REQUEST`; `bun run check` passes.
