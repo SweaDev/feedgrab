@@ -65,7 +65,7 @@ Spec: `spec/SPEC-04.md`. Plan: `spec/PLAN-04.md` (cited by section). Notes: `spe
   - Files: `src/feed/item-id.ts`, `src/content/page-item.ts`, `src/index.ts`, `tests/unit/feed/item-id.test.ts`, `tests/unit/api.test.ts`
   - Accept: `itemIdFor(link, { descriptor, ignoreParams })` equals the `FeedItem.id` a feed with that descriptor gives the link; `describePageItem` ids unchanged; `bun run check` passes.
   - Commit: `feat(feed): itemIdFor, the id a feed gives a URL (T75)`
-- [ ] **T76 — Kinds, overlay attribute and provider labels**
+- [x] **T76 — Kinds, overlay attribute and provider labels**
   - Depends: T73
   - Files: `src/content/kind.ts`, `src/content/providers.ts`, `src/env/dom.ts`, `src/overlay/host.ts`, `src/index.ts`, `tests/unit/content/providers.test.ts`, `tests/unit/api.test.ts`
   - Accept: `CONTENT_KINDS`, `MEDIA_KINDS`, `OVERLAY_ATTR`, `FILE_PROVIDER`, `providerLabel` exported; `providerLabel('youtube')` is `YouTube`, a registered provider's `label` wins, unknown names come back as given; `bun run check` passes.
