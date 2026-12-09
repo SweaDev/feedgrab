@@ -2,6 +2,7 @@ import { feedType } from '../content/kind';
 import { selectorCandidates } from '../detect/structure';
 import { round4 } from '../env/num';
 import { checkDescriptor } from '../feed/check';
+import { HEADING } from '../selector/attrs';
 import { generateSelector } from '../selector/generate';
 import type {
   FeedDescription,
@@ -13,7 +14,7 @@ import type {
   ItemContent,
 } from '../types';
 import { extractContent } from './extract';
-import { AUTHOR, DESCRIPTION, HEADING, readField, URL_FIELDS } from './fields';
+import { AUTHOR, DESCRIPTION, readField, URL_FIELDS } from './fields';
 import { parseDuration } from './media';
 import { FILE_PROVIDER, resolveProvider } from './providers';
 import { absoluteUrl } from './url';
