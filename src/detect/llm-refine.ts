@@ -13,7 +13,7 @@ import type {
   SelectorRule,
 } from '../types';
 import { compareDocumentOrder } from './candidate';
-import { descriptorFromCandidate, descriptorId } from './descriptor';
+import { descriptorFromCandidate, descriptorId, uniqueById } from './descriptor';
 import { round4 } from './score';
 import { buildSkeleton } from './skeleton';
 
@@ -117,7 +117,8 @@ export async function refineWithLlm(
     first: c.container,
   }));
   const top = candidates.slice(0, opts.llmTopK ?? 5);
-  if (top.length === 0) return heuristic.map((h) => h.d);
+  const plain = () => uniqueById(heuristic, (h) => h.d.id).map((h) => h.d);
+  if (top.length === 0) return plain();
   const req: DetectRequest = {
     task: 'detect',
     skeleton: buildSkeleton(top, { maxChars: opts.maxSkeletonChars ?? 12000 }),
@@ -133,17 +134,17 @@ export async function refineWithLlm(
     res = await backend(req, { signal: opts.signal });
   } catch (e) {
     opts.onLlmError?.(toFeedgrabError(e, 'LLM_UNAVAILABLE'));
-    return heuristic.map((h) => h.d);
+    return plain();
   }
   const refined: Refined[] = [];
   for (const feed of res.feeds) {
     const r = validateFeed(doc, feed, candidates, opts.minItems ?? 3);
     if (r && !refined.some((x) => x.d.id === r.d.id || x.first === r.first)) refined.push(r);
   }
-  const merged = [
-    ...refined,
-    ...heuristic.filter((h) => !refined.some((r) => r.first === h.first)),
-  ];
+  const merged = uniqueById(
+    [...refined, ...heuristic.filter((h) => !refined.some((r) => r.first === h.first))],
+    (m) => m.d.id,
+  );
   merged.sort((a, b) => b.d.confidence - a.d.confidence || compareDocumentOrder(a.first, b.first));
   return merged.map((m) => m.d);
 }
