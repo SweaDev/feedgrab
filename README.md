@@ -42,7 +42,7 @@ of class names.
 feedgrab ships as a tarball on each [GitHub release](https://github.com/SweaDev/feedgrab/releases):
 
 ```sh
-bun add https://github.com/SweaDev/feedgrab/releases/download/v0.14.0/feedgrab-0.14.0.tgz
+bun add https://github.com/SweaDev/feedgrab/releases/download/v0.14.1/feedgrab-0.14.1.tgz
 ```
 
 `npm i <same URL>` works too. Optional peers, only for what you use: `happy-dom` (server
