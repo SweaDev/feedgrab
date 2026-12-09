@@ -190,7 +190,7 @@ export type GenerateOptions = {
  */
 export function generateSelector(el: Element, opts: GenerateOptions = {}): Selector {
   const root = opts.root;
-  if (!root || !root.contains(el)) return containerSelector(el);
+  if (!root?.contains(el)) return containerSelector(el);
   if (root === el) return { type: 'css', value: ':scope' };
   for (const c of simpleCandidates(el)) {
     if (firstIn(root, `:scope ${c}`) === el) return { type: 'css', value: `:scope ${c}` };
