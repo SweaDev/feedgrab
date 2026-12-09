@@ -1,3 +1,4 @@
+import { round4 } from '../env/num';
 import { toFeedgrabError } from '../errors';
 import type { ResolvedBackend } from '../llm/backend';
 import type { DetectRequest, DetectResponse } from '../llm/contract';
@@ -14,7 +15,6 @@ import type {
 } from '../types';
 import { compareDocumentOrder } from './candidate';
 import { descriptorFromCandidate, descriptorId, uniqueById } from './descriptor';
-import { round4 } from './score';
 import { buildSkeleton } from './skeleton';
 
 type Refined = { d: FeedDescriptor; first: Element };
