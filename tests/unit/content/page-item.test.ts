@@ -119,3 +119,11 @@ test('a stale head does not make a plain page an item through its og:type', () =
   const profiles = [createProfile({ url: 'https://blog.test/', feeds: [] })];
   expect(describePageItem(parseHtml(html, url), url, { profiles }).role).toBe('page');
 });
+
+test("a bare-host site's profiles apply on its www host", async () => {
+  const { profiles } = await blogProfiles();
+  const url = 'https://www.blog.test/blog';
+  const page = describePageItem(loadFixture('blog-list', url), url, { profiles });
+  expect(page.role).toBe('feed');
+  expect(page.feed?.descriptorId).toBe(profiles[0]!.feeds[0]!.id);
+});
