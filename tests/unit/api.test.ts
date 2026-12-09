@@ -36,6 +36,7 @@ test('feedgrab (core) value exports', () => {
       'resolveProvider',
       'canonicalUrl',
       'permalinkId',
+      'itemIdFor',
       'validateSelector',
       'matchSelector',
       'openFeed',
