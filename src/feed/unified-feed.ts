@@ -34,8 +34,6 @@ export type FeedState = {
   dominantSig: string;
   /** Criteria of the descriptor's `llm-text` rules. */
   criteria: string[];
-  /** Placeholder elements (no id yet), re-checked on mutations. */
-  placeholders: Set<Element>;
 };
 
 type Iterator = { queue: AsyncQueue<FeedItem>; opts: ItemsOptions; seen: Set<string> };
@@ -83,7 +81,6 @@ export class UnifiedFeedImpl implements UnifiedFeed {
         descriptor,
         dominantSig: '',
         criteria,
-        placeholders: new Set(),
       });
     }
     const needsClassifier = [...this.states.values()].some((st) => st.criteria.length > 0);
@@ -169,11 +166,7 @@ export class UnifiedFeedImpl implements UnifiedFeed {
     for (const el of elements) {
       if (this.registry.idOf(el)) continue;
       const identity = this.identityOf(el, state, baseUrl);
-      if (identity === null) {
-        if (docSeq === 0) state.placeholders.add(el);
-        continue;
-      }
-      state.placeholders.delete(el);
+      if (identity === null) continue;
       const { id, permalink } = identity;
       if (this.registry.get(id)) continue;
       const item = new FeedItemImpl({
