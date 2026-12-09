@@ -1,5 +1,10 @@
 import { expect, test } from 'bun:test';
-import { registerProvider, resolveProvider } from '../../../src/content/providers';
+import {
+  FILE_PROVIDER,
+  providerLabel,
+  registerProvider,
+  resolveProvider,
+} from '../../../src/content/providers';
 import { absoluteSrcset, absoluteUrl, urlExtension } from '../../../src/content/url';
 
 test('absoluteUrl keeps only http(s)', () => {
@@ -120,4 +125,15 @@ test('registerProvider is checked first and can be removed', () => {
   });
   off();
   expect(resolveProvider('https://tube.test/abc')).toBeNull();
+});
+
+test('providerLabel names built-in and registered providers, else echoes the name', () => {
+  expect(providerLabel('youtube')).toBe('YouTube');
+  expect(providerLabel('soundcloud')).toBe('SoundCloud');
+  expect(providerLabel('nope')).toBe('nope');
+  const off = registerProvider({ name: 'tube', label: 'Tube TV', match: () => null });
+  expect(providerLabel('tube')).toBe('Tube TV');
+  off();
+  expect(providerLabel('tube')).toBe('tube');
+  expect(resolveProvider('https://x.test/a.mp4')?.provider).toBe(FILE_PROVIDER);
 });
