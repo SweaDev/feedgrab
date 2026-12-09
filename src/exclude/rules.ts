@@ -3,8 +3,6 @@ import { evaluateSelector } from '../selector/evaluate';
 import type { SelectorRule } from '../types';
 import type { BuiltinRule } from './builtin';
 
-export { normalizeRule };
-
 /** Result of matching a selector rule against an item. */
 export type RuleMatch = { itemMatch: boolean; parts: Element[]; element?: Element };
 
