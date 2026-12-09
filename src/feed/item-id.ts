@@ -8,6 +8,28 @@ export { canonicalUrl, findPermalink };
 /** The id of an item whose canonical permalink is `url` (as `canonicalUrl` returns it). */
 export const permalinkId = (url: string) => `i_${hashString(`L|${url}`)}`;
 
+/** The permalink rules of a descriptor that `itemIdFor` applies. */
+export type PermalinkRules = {
+  permalinkParams?: readonly string[];
+  permalinkIgnore?: readonly string[];
+};
+
+/**
+ * The id a feed gives an item whose link is `url`: under the descriptor's `permalinkParams` (only
+ * these params are kept) or else its `permalinkIgnore` plus the host's `ignoreParams` (dropped).
+ * Null when `url` is not a URL. Hosts use it to find a stored item from a link or an open page.
+ * @example itemIdFor('https://x.test/watch?v=1&pp=2', { descriptor: { permalinkParams: ['v'] } })
+ */
+export function itemIdFor(
+  url: string,
+  opts: { baseUrl?: string; descriptor?: PermalinkRules; ignoreParams?: readonly string[] } = {},
+): string | null {
+  const d = opts.descriptor;
+  const drop = [...(d?.permalinkIgnore ?? []), ...(opts.ignoreParams ?? [])];
+  const c = canonicalUrl(url, opts.baseUrl ?? url, d?.permalinkParams, drop);
+  return c ? permalinkId(c) : null;
+}
+
 /** An item's id and the canonical permalink it is based on (unset for text-hash ids). */
 export type ItemIdentity = { id: string; permalink?: string };
 
