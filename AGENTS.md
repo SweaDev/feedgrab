@@ -85,8 +85,8 @@ spec (T65–T84) fixes what an audit found, makes public the rules hosts had cop
 | `bun run --filter feedgrab-example-extension build` / `build:firefox` | Example WXT extension (run the root `build` first, because it consumes `dist/`) |
 | `bun run check:all` | Everything above that CI runs |
 
-The full Definition of Done (as in CI, `.github/workflows/ci.yml`) is: `check`, `build`, `node
-scripts/node-smoke.mjs`, `test:e2e`, then both extension builds. For changes that touch only
+The full Definition of Done (as in CI, `.github/workflows/ci.yml`, and `check:all`) is: `check`,
+`build`, `check-size`, `node scripts/node-smoke.mjs`, `test:e2e`, then both extension builds. For changes that touch only
 `src/` logic, `check` is usually enough. Run `build` + `check-size` when you touch exports, the
 bundle, or `zod` usage. Run `test:e2e` when you touch the overlay, the observer, or anything where
 Bun/browser parity matters.
@@ -97,24 +97,30 @@ Layers: imports point **downward only**, with no cycles (PLAN §3.2).
 
 | Layer | Modules | Responsibility |
 |---|---|---|
-| L0 | `types.ts`, `errors.ts`, `env/{dom,hash,text,timers}.ts` | All public types; `FeedgrabError` + `ErrorCode`; `getWindow`, `hasLayout`, `isElement`; FNV-1a `hashString`; `normalizeText`; stubbable `timers` |
-| L1 | `selector/{evaluate,match,generate,xpath}.ts` | CSS/XPath evaluation, `validateSelector`/`matchSelector`, deterministic in-house selector generation (no finder library), XPath engine registry |
+| L0 | `types.ts`, `errors.ts`, `env/{dom,hash,num,text,timers}.ts` | All public types; `FeedgrabError` + `ErrorCode` + `parseUrl`; `getWindow`, `hasLayout`, `isElement`, `OVERLAY_ATTR`, `childPosition`; FNV-1a `hashString`; `round4`; `normalizeText`/`cleanText`; stubbable `timers` |
+| L1 | `selector/{evaluate,match,generate,xpath,attrs}.ts` | CSS/XPath evaluation, `validateSelector`/`matchSelector`, deterministic in-house selector generation (no finder library), XPath engine registry, naming attributes, quoting and `HEADING` |
 | L1 | `signature/{classes,signature}.ts` | Stable-class filter (rejects hashed/Tailwind/state classes), `sigL1`/`sigL2`, "same kind" |
-| L1 | `profile/{schema,normalize,migrate,profile,match}.ts` | zod/mini profile schema, rule id normalization (`r_<hash>`), serialize/parse/migrate, `matchProfile` specificity |
-| L1 | `llm/{contract,proxy}.ts` | Request/response zod schemas, `createLlmProxy`, `isLanguageModel` |
-| L2 | `detect/{candidate,score,heuristic,descriptor,detect,inspect,skeleton}.ts` | Heuristic candidates + scoring (`WEIGHTS`, `THRESHOLD`, `NAV_SELECTOR` in `score.ts`), `detectFeeds`, `inspectFromElement`, `detectFromSelector`, LLM skeleton |
+| L1 | `profile/{schema,normalize,migrate,profile,match}.ts` | zod/mini profile schema, rule id normalization (`r_<hash>`), serialize/parse/migrate, `matchProfile` specificity (exact host, then `www.` of a bare host, then wildcard) |
+| L1 | `llm/{contract,proxy}.ts` | Request/response zod schemas, `parseLlmRequest`, `createLlmProxy`, `isLanguageModel` |
+| L1 | `content/{providers,url,score}.ts` | Media providers with labels, URL helpers, kind-scoring weights |
+| L2 | `detect/{candidate,score,heuristic,descriptor,detect,inspect,skeleton,permalink,structure}.ts` | Heuristic candidates + scoring (`WEIGHTS`, `THRESHOLD`, `NAV_SELECTOR` in `score.ts`), `detectFeeds`, `inspectFromElement`, `detectFromSelector`, LLM skeleton, permalink and item-structure suggestions |
+| L2 | `content/{media,fields,kind,extract,page,article}.ts` (above `detect/permalink`) | Media resolution, field rules, content kinds (`CONTENT_KINDS`, `MEDIA_KINDS`), typed item attributes, `describePage` (stale heads), `extractArticle` (Readability, optional peer) |
 | L2 | `exclude/{builtin,specificity,rules,engine}.ts`, `llm/backend.ts` | `BUILTIN_RULES`, CSS/XPath specificity, rule matching, `evaluateItem` (precedence/include rescue/parts); `resolveBackend` |
-| L3 | `detect/llm-refine.ts`, `exclude/llm-classifier.ts`, `cleanup/remove.ts` | LLM refinement of detections; batched + cached text classifier; `removeItem`/`removeParts` with `restore()` |
-| L4 | `feed/{unified-feed,observer,ingest,registry,item-id,feed-item,emitter,async-queue}.ts` | `openFeed`, the MutationObserver pipeline, `ingest`, ordering, stable ids, events, async iteration |
-| L5 | `overlay/*` | `openOverlay` (host, theme, styles, highlighter, picker, pure `state.ts` reducer, `panel.ts`) |
-| Entry | `index.ts`, `server.ts`, `browser.ts`, `llm/index.ts`, `llm/providers.ts`, `overlay/index.ts` | Re-exports and wiring only |
+| L3 | `detect/llm-refine.ts`, `exclude/llm-classifier.ts`, `cleanup/remove.ts` | LLM refinement of detections; batched + cached text classifier (errors expire); `removeItem`/`removeParts` with `restore()` |
+| L4 | `feed/{unified-feed,observer,ingest,registry,item-id,feed-item,emitter,async-queue,check,sample}.ts`, `content/{describe,page-item}.ts` | `openFeed`, the MutationObserver pipeline, `ingest`, ordering, stable ids and `itemIdFor`, events, async iteration, `checkDescriptor`, sampling; `describeItem`/`describeFeed`; `describePageItem` (feed, item or page) |
+| L5 | `overlay/*` | `openOverlay` (host, theme, styles, highlighter, picker, pure `state.ts` reducer, `panel.ts`), `overlayItem` (a host's layer in one item) |
+| Server | `server/parse.ts` | `parseHtml`/`disposeDocument` on happy-dom, with the `xpath` engine |
+| Entry | `index.ts`, `server.ts`, `browser.ts`, `page.ts`, `article.ts`, `llm/index.ts`, `llm/providers.ts`, `overlay/index.ts` | Re-exports and wiring only |
 
 LLM host-side files: `llm/handle.ts` (`handleLlmRequest`), `structured.ts` (the only AI SDK
 structured-output call), `prompts.ts`, `config.ts` (`FD_LLM_*` env), `models.ts` (`createModel`
 with injected provider factories), and `run-model.ts` / `run-model.stub.ts`.
 
 Package entry points (`package.json` `exports`): `.` → `src/index.ts`, `./overlay`, `./server`,
-`./llm`, `./llm/providers`, and `./browser` (IIFE, global `Feedgrab`, no `.d.ts`).
+`./llm`, `./llm/providers`, `./page`, `./article`, and `./browser` (IIFE, global `Feedgrab`, no
+`.d.ts`). `.`, `./overlay`, `./llm`, `./page` and `./article` also have a `feedgrab-proxy-only`
+export condition (`dist/proxy/*`, built with `run-model.stub.ts`): a bundler that sets it gets no
+AI SDK code, for content scripts that only talk to a backend through a proxy.
 
 ## Hard rules (the tests or the bundle break if you violate them)
 
@@ -128,9 +134,10 @@ Package entry points (`package.json` `exports`): `.` → `src/index.ts`, `./over
   Elements may come from happy-dom or another realm.
 - **Public APIs throw only `FeedgrabError`** with a code from the `ErrorCode` union in
   `errors.ts`. Wrap foreign errors with `toFeedgrabError`. If you need a new code, add it to the
-  union and log it in NOTES-01.
+  union and log it in the current NOTES file.
 - **Read-only invariant.** Detection, the overlay, iteration, and `ingest` must never mutate the
-  page DOM. Only `removeItem`/`removeParts` do, marking nodes with `data-fd-removed`.
+  page DOM. Only `removeItem`/`removeParts` do, marking nodes with `data-fd-removed`, and `overlayItem`, which
+  appends its own layer to an item (and sets `position`/`isolation` on it until removed).
   `tests/unit/feed/readonly.test.ts` compares DOM snapshots on every fixture. The overlay adds
   exactly one node, `<div data-feedgrab-overlay>` with an open shadow root (no custom
   elements).
@@ -145,10 +152,10 @@ Package entry points (`package.json` `exports`): `.` → `src/index.ts`, `./over
   - the core reaches `run-model.ts` **only** via `await import('./run-model')` in
     `llm/backend.ts`; the IIFE build swaps it for `run-model.stub.ts`, which throws
     `LLM_MODEL_UNSUPPORTED_IN_BUNDLE`;
-  - only `server.ts` imports `happy-dom` / `xpath`;
+  - only `server/parse.ts` imports `happy-dom` / `xpath` (the `./server` entry);
   - only `llm/providers.ts` statically imports the provider packages.
 - **zod: always `import { z } from 'zod/mini'`**, never full `zod`. Full zod pushes the IIFE over
-  the 125 KB budget (146 KB versus about 80 KB).
+  the 125 KB budget (it adds about 65 KB; the IIFE is about 119 KB with `zod/mini`).
 - **No raw noncharacters (U+FFFF etc.) in source regexes.** The minifier emits them raw, and
   Chrome then rejects the content script as non-UTF-8. Use code-unit checks.
   `tests/unit/bundle-encoding.test.ts` guards this.
@@ -201,10 +208,11 @@ Package entry points (`package.json` `exports`): `.` → `src/index.ts`, `./over
 - Unit tests live at `tests/unit/<area>/*.test.ts` (`bun:test`). **Never register a global DOM.**
   Build documents with `loadFixture(name)` / `parseHtml` (`tests/helpers/dom.ts`), and append
   chunks with `appendFragment`.
-- Fixtures (`tests/fixtures/*.html`) are synthetic, contain no `<script>`, and encode the ground
+- Fixtures (`tests/fixtures/*.html`) are synthetic, contain no executable `<script>` (the page
+  fixtures in `tests/fixtures/pages/` carry JSON-LD, which is data), and encode the ground
   truth in `data-fixture-feed|item|excluded|part|skeleton` attributes (read them with
-  `fixtureTruth(doc)`). Each has a `<name>.expected.json`, and `tests/unit/fixtures.test.ts` keeps
-  the two consistent. The library must never read `data-fixture-*`. If you add a fixture, add its
+  `fixtureTruth(doc)`). Each top-level fixture has a `<name>.expected.json` (chunks appended by tests,
+  `infinite-chunk-*`, don't), and `tests/unit/fixtures.test.ts` keeps the two consistent. The library must never read `data-fixture-*`. If you add a fixture, add its
   `.expected.json` too.
 - LLM tests use `fnBackend(handler)` (a proxy that records calls) or `mockModel(responses)`
   (`MockLanguageModelV4` from `ai/test`, for AI SDK v7) from `tests/helpers/mock-llm.ts`. No network.
