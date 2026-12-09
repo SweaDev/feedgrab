@@ -59,12 +59,13 @@ function selectorRules(rules: FeedDescriptor['exclude']): (SelectorRule & { id: 
   return rules.filter((r): r is SelectorRule => r.kind === 'selector').map((r) => normalizeRule(r));
 }
 
+/** True when an include rule covers `el`: by CSS `matches`, or evaluated relative to the item. */
 function matchesInclude(el: Element, item: Element, rule: SelectorRule): boolean {
   if (rule.selector.type === 'css') {
     try {
-      return el.matches(rule.selector.value);
+      if (el.matches(rule.selector.value)) return true;
     } catch {
-      return false;
+      // A relative selector (`:scope > …`) is evaluated against the item below.
     }
   }
   try {
