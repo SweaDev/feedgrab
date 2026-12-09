@@ -3,3 +3,6 @@ export const NAMING_ATTRS = ['data-testid', 'data-test', 'itemprop', 'role'];
 
 /** A CSS attribute value in double quotes. */
 export const quoted = (v: string): string => `"${v.replace(/["\\]/g, '\\$&')}"`;
+
+/** Headings: `h1`–`h6` and ARIA headings. */
+export const HEADING = 'h1, h2, h3, h4, h5, h6, [role="heading"]';
