@@ -1,3 +1,4 @@
+import { OVERLAY_ATTR } from '../env/dom';
 import { BASE_CSS } from './styles';
 import { type OverlayTheme, resolveTheme, themeToCss } from './theme';
 
@@ -20,7 +21,7 @@ export function mountHost(
 ): OverlayHost {
   const theme = resolveTheme(opts.theme);
   const host = doc.createElement('div');
-  host.setAttribute('data-feedgrab-overlay', '');
+  host.setAttribute(OVERLAY_ATTR, '');
   host.setAttribute(
     'style',
     `position: fixed; inset: 0; pointer-events: none; z-index: var(--fd-z, ${theme.zIndex});`,
@@ -45,5 +46,5 @@ export function mountHost(
 
 /** True when `el` is (inside) an overlay host. */
 export function isOverlayElement(el: Element | null): boolean {
-  return !!el?.closest?.('[data-feedgrab-overlay]');
+  return !!el?.closest?.(`[${OVERLAY_ATTR}]`);
 }
