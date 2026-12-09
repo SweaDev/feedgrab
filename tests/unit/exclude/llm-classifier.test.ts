@@ -22,6 +22,7 @@ function useFakeTimers() {
     clearTimeout: (id) => {
       tasks = tasks.filter((t) => t.id !== id);
     },
+    now: () => now,
   });
 }
 const flush = () => new Promise((r) => setImmediate(r));
@@ -149,4 +150,58 @@ test('dispose aborts in-flight requests', async () => {
   c.dispose();
   expect(signal.aborted).toBe(true);
   expect(c.verdict(items(10)[0]!.key)).toBeUndefined();
+});
+
+test('a failed verdict expires after a minute, so the item is asked about again', async () => {
+  useFakeTimers();
+  let fail = true;
+  const backend = fnBackend((req) => {
+    if (fail) throw new Error('down');
+    return answer(req as ClassifyRequest, true);
+  });
+  const c = new LlmClassifier(resolveBackend(backend), { onError: () => {} });
+  const [one] = items(1);
+  c.enqueue([one!], criteria);
+  await advance(250);
+  await advance(500);
+  expect(c.verdict(one!.key)).toEqual({ exclude: false, confidence: 0, error: true });
+  c.enqueue([one!], criteria);
+  await advance(250);
+  expect(backend.calls.length).toBe(2);
+  fail = false;
+  await advance(60_000);
+  expect(c.verdict(one!.key)).toBeUndefined();
+  c.enqueue([one!], criteria);
+  await advance(250);
+  expect(c.verdict(one!.key)).toEqual({ exclude: true, confidence: 0.9, criteriaIndex: 0 });
+});
+
+test('dispose during the retry wait leaves no timer behind', async () => {
+  useFakeTimers();
+  const backend = fnBackend(() => {
+    throw new Error('down');
+  });
+  const c = new LlmClassifier(resolveBackend(backend), { onError: () => {} });
+  c.enqueue(items(1), criteria);
+  await advance(250);
+  expect(tasks.length).toBe(1);
+  c.dispose();
+  await flush();
+  expect(tasks.length).toBe(0);
+  expect(backend.calls.length).toBe(1);
+});
+
+test('a listener that throws is not a failed request', async () => {
+  useFakeTimers();
+  const backend = fnBackend((req) => answer(req as ClassifyRequest));
+  const errors: FeedgrabError[] = [];
+  const c = new LlmClassifier(resolveBackend(backend), { onError: (e) => errors.push(e) });
+  c.onResult(() => {
+    throw new Error('listener');
+  });
+  c.enqueue(items(1), criteria);
+  await advance(250);
+  await advance(1000);
+  expect(backend.calls.length).toBe(1);
+  expect(errors.map((e) => e.code)).toEqual(['LISTENER_ERROR']);
 });
