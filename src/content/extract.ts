@@ -12,7 +12,7 @@ import {
 } from './fields';
 import { itemKind } from './kind';
 import { type FoundMedia, findDuration, findMedia } from './media';
-import { resolveProvider } from './providers';
+import { FILE_PROVIDER, resolveProvider } from './providers';
 import { KIND_CONFIDENCE, MAX_MEDIA_TEXT, MAX_TEXT } from './score';
 
 /** What `extractContent` needs from the feed's descriptor. */
@@ -40,7 +40,7 @@ function mediaOf(el: Element, opts: ExtractOptions): FoundMedia | null {
     const p = resolveProvider(u);
     if (p) {
       media.kind = p.kind;
-      if (p.provider === 'file') {
+      if (p.provider === FILE_PROVIDER) {
         media.url = u;
         if (p.mime) media.mime = p.mime;
       } else {
