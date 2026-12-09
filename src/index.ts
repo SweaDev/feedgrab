@@ -16,7 +16,7 @@ export {
 } from './content/providers';
 export { detectFeeds } from './detect/detect';
 export { detectFromSelector, inspectFromElement } from './detect/inspect';
-export { suggestPermalinkParams, suggestPermalinks } from './detect/permalink';
+export { canonicalUrl, suggestPermalinkParams, suggestPermalinks } from './detect/permalink';
 export {
   findReferenceItem,
   matchStructure,
@@ -32,7 +32,7 @@ export type { BuiltinRule } from './exclude/builtin';
 export { BUILTIN_RULES } from './exclude/builtin';
 export type { DescriptorCheck } from './feed/check';
 export { checkDescriptor } from './feed/check';
-export { canonicalUrl, itemIdFor, type PermalinkRules, permalinkId } from './feed/item-id';
+export { itemIdFor, type PermalinkRules, permalinkId } from './feed/item-id';
 export { captureSample } from './feed/sample';
 export { openFeed } from './feed/unified-feed';
 export type * from './llm/contract';
