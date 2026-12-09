@@ -4,7 +4,8 @@ Guide for coding agents working in this repo. Read it before you start; it's mea
 re-reading the whole codebase. For the details behind it, see the current spec set: `spec/SPEC-04.md`
 (requirements), `spec/PLAN-04.md` (design), `spec/TASKS-04.md` and `spec/NOTES-04.md` (places where
 the code intentionally differs from the plan). v1, 02 and 03 are in the `-01`, `-02` and `-03` files. `README.md` is the
-user-facing API doc.
+user-facing overview; the full API is in `docs/API.md` and LLM setup in `docs/LLM.md`. Keep the
+README short (pitch, picture, a tour, install, links) and put detail in `docs/`.
 
 ## Working with the user
 
@@ -228,7 +229,7 @@ AI SDK code, for content scripts that only talk to a backend through a proxy.
 - Never weaken a test or relax a threshold to make it pass. Heuristic tuning goes only through the
   constants in `detect/score.ts`, and must be logged.
 - Changing the public API? Update `src/index.ts` (or the relevant entry), `tests/unit/api.test.ts`
-  (which asserts the export list), the README API table, and the Public API section of the current plan (`spec/PLAN-04.md`).
+  (which asserts the export list), the API table in `docs/API.md`, and the Public API section of the current plan (`spec/PLAN-04.md`).
 
 ## Spec and decision log
 
