@@ -60,3 +60,15 @@ test('ingest after dispose throws DISPOSED', async () => {
     expect(e).toBeInstanceOf(FeedgrabError);
   }
 });
+
+test("ingest without a url resolves links against openFeed's baseUrl", async () => {
+  const doc = loadFixture('paginated-1');
+  const profile = createProfile({ url: doc.URL, feeds: await detectFeeds(doc) });
+  const base = 'https://mirror.test/list/';
+  const feed = openFeed(doc, profile, { baseUrl: base, live: false });
+  const fresh = feed.ingest(fixtureHtml('paginated-2'));
+  expect(fresh.length).toBe(7);
+  const href = fresh[0]!.element.querySelector('a')!.getAttribute('href')!;
+  expect(fresh[0]!.permalink).toBe(new URL(href, base).href);
+  feed.dispose();
+});
