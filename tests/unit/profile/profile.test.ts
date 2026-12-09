@@ -102,3 +102,14 @@ test('content type and field rules round-trip; invalid rules are rejected', () =
   bad.feeds[0].content = { type: 'podcast' };
   expect(codeOf(() => parseProfile(JSON.stringify(bad))).code).toBe('INVALID_PROFILE');
 });
+
+test('createProfile with a bad URL throws INVALID_PROFILE', () => {
+  let err: unknown;
+  try {
+    createProfile({ url: 'not a url', feeds: [] });
+  } catch (e) {
+    err = e;
+  }
+  expect(err).toBeInstanceOf(FeedgrabError);
+  expect((err as FeedgrabError).code).toBe('INVALID_PROFILE');
+});
