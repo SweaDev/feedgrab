@@ -38,8 +38,8 @@ from `main`.
 3. Commit, then create a **signed, annotated** tag on `main` that matches the version:
 
    ```sh
-   git tag -a v0.14.1 -m "What it adds"
-   git push origin main v0.14.1
+   git tag -a v0.14.2 -m "What it adds"
+   git push origin main v0.14.2
    ```
 
 The release workflow (`.github/workflows/release.yml`) refuses a tag whose commit is not on
