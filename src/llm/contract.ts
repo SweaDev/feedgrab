@@ -1,7 +1,23 @@
 import { z } from 'zod/mini';
+import { FeedgrabError } from '../errors';
 
 const index = () => z.int().check(z.gte(0));
 const confidence = () => z.number().check(z.gte(0), z.lte(1));
+
+/**
+ * Validates an LLM request that crossed a context boundary (a content script's message, an HTTP
+ * body) before it reaches a model. Throws `LLM_BAD_REQUEST` with the schema issues.
+ * @example const req = parseLlmRequest(message.data); // then handleLlmRequest(req, model)
+ */
+export function parseLlmRequest(value: unknown): LlmRequest {
+  const parsed = LlmRequestSchema.safeParse(value);
+  if (!parsed.success) {
+    throw new FeedgrabError('LLM_BAD_REQUEST', 'Malformed LLM request', {
+      issues: parsed.error.issues,
+    });
+  }
+  return parsed.data;
+}
 
 /** `detect` task: candidate skeleton for LLM refinement. */
 export const DetectRequestSchema = z.object({
