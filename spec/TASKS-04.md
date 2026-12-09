@@ -4,7 +4,7 @@ Spec: `spec/SPEC-04.md`. Plan: `spec/PLAN-04.md` (cited by section). Notes: `spe
 
 ## Phase U — Fixes (v0.13.1)
 
-- [ ] **T65 — `ingest` keeps `openFeed`'s `baseUrl`**
+- [x] **T65 — `ingest` keeps `openFeed`'s `baseUrl`**
   - Depends: none
   - Read: PLAN §1
   - Files: `src/feed/ingest.ts`, `tests/unit/feed/ingest.test.ts`
