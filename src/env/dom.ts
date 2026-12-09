@@ -23,7 +23,10 @@ export function elementChildren(el: Element): Element[] {
 
 const layoutCache = new WeakMap<Document, boolean>();
 
-/** True when the document is rendered (real layout boxes). Cached per document. */
+/**
+ * True when the document is rendered (real layout boxes). `true` is cached per document; `false`
+ * only for parsed documents, so a page probed before it lays out (`document_start`) is measured again.
+ */
 export function hasLayout(doc: Document): boolean {
   const cached = layoutCache.get(doc);
   if (cached !== undefined) return cached;
@@ -38,7 +41,7 @@ export function hasLayout(doc: Document): boolean {
   } catch {
     result = false;
   }
-  layoutCache.set(doc, result);
+  if (result || isParsedDocument(doc)) layoutCache.set(doc, result);
   return result;
 }
 
@@ -61,23 +64,25 @@ export function isHiddenRendered(el: Element): boolean {
   return r.width === 0 && r.height === 0;
 }
 
-/** Tags never considered as feeds or items. */
+/** Tags (lowercase `localName`) never considered as feeds or items. */
 export const IGNORED_TAGS = new Set([
-  'SCRIPT',
-  'STYLE',
-  'NOSCRIPT',
-  'TEMPLATE',
-  'HEAD',
-  'META',
-  'LINK',
+  'script',
+  'style',
+  'noscript',
+  'template',
+  'head',
+  'meta',
+  'link',
   'svg',
-  'SVG',
-  'PATH',
-  'IFRAME',
-  'OBJECT',
-  'EMBED',
-  'CANVAS',
+  'path',
+  'iframe',
+  'object',
+  'embed',
+  'canvas',
 ]);
+
+/** True for an element that is never a feed or an item (`IGNORED_TAGS`). */
+export const isIgnoredTag = (el: Element): boolean => IGNORED_TAGS.has(el.localName.toLowerCase());
 
 /** Tag set on documents created by `parseHtml`. */
 export const PARSED_DOCUMENT = Symbol.for('feedgrab.parsed');
