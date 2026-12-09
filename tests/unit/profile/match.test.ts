@@ -61,3 +61,20 @@ test('an unparsable URL matches no profile', () => {
   const p: SiteProfile = { version: 1, hostname: 'a.test', pathPattern: '**', feeds: [] };
   expect(matchProfile('not a url', [p])).toBeUndefined();
 });
+
+test('a bare-host profile matches its www host, below an exact one and above a wildcard', () => {
+  const mk = (hostname: string): SiteProfile => ({
+    version: 1,
+    hostname,
+    pathPattern: '**',
+    feeds: [],
+  });
+  const bare = mk('dev.to');
+  const www = mk('www.dev.to');
+  const wild = mk('*.dev.to');
+  expect(matchProfile('https://www.dev.to/x', [bare])).toBe(bare);
+  expect(matchProfile('https://www.dev.to/x', [wild, bare])).toBe(bare);
+  expect(matchProfile('https://www.dev.to/x', [bare, www])).toBe(www);
+  expect(matchProfile('https://dev.to/x', [www])).toBeUndefined();
+  expect(matchProfile('https://m.dev.to/x', [bare])).toBeUndefined();
+});
