@@ -129,3 +129,9 @@ test('parts and an include that rescues a part', () => {
   const dup = evaluateItem(post6, ctx([sel('iframe', 'part')]));
   expect(dup.parts.length).toBe(1);
 });
+
+test('a relative CSS include (as generateSelector writes them) rescues a part', () => {
+  const post6 = posts[5]!;
+  const rescued = evaluateItem(post6, ctx([], [sel(':scope iframe.embed', 'part')]));
+  expect(rescued.parts.length).toBe(0);
+});
