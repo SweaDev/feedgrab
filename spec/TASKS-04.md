@@ -10,7 +10,7 @@ Spec: `spec/SPEC-04.md`. Plan: `spec/PLAN-04.md` (cited by section). Notes: `spe
   - Files: `src/feed/ingest.ts`, `tests/unit/feed/ingest.test.ts`
   - Accept: an ingested chunk with relative links, on a feed opened with `baseUrl`, gives the ids the first scan gives; `bun run check` passes.
   - Commit: `fix(feed): ingest resolves links against openFeed's baseUrl (T65)`
-- [ ] **T66 — Live feeds: true `prevStatus`, no leaks**
+- [x] **T66 — Live feeds: true `prevStatus`, no leaks**
   - Depends: none
   - Read: PLAN §1
   - Files: `src/feed/observer.ts`, `src/feed/unified-feed.ts`, `tests/unit/feed/observer.test.ts`
