@@ -1,3 +1,4 @@
+import { parseUrl } from '../errors';
 import { normalizeRule } from '../profile/normalize';
 import { createProfile } from '../profile/profile';
 import type { FeedDescriptor, Rule, Selector, SiteProfile } from '../types';
@@ -43,7 +44,7 @@ export function initState(
   }
   const state: OverlayState = {
     proposals: drafts,
-    pathPattern: opts.existing?.pathPattern ?? new globalThis.URL(opts.url).pathname,
+    pathPattern: opts.existing?.pathPattern ?? parseUrl(opts.url).pathname,
     mode: 'idle',
   };
   if (drafts[0]) state.selectedId = drafts[0].id;
