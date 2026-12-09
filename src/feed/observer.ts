@@ -1,7 +1,11 @@
 import { getWindow, isOverlayHost } from '../env/dom';
 import { timers } from '../env/timers';
+import type { ItemStatus } from '../types';
 import type { FeedItemImpl } from './feed-item';
 import type { FeedState, UnifiedFeedImpl } from './unified-feed';
+
+/** Batches whose duration `stats` keeps. */
+const MAX_STATS = 100;
 
 type Watch = {
   state: FeedState;
@@ -29,7 +33,7 @@ export function canObserve(doc: Document): boolean {
  * `lostTimeoutMs` without any container.
  */
 export class FeedObserver {
-  /** `processBatch` durations in ms (performance tests). */
+  /** `processBatch` durations in ms of the last `MAX_STATS` batches (performance tests). */
   readonly stats: number[] = [];
   private readonly watches = new Map<string, Watch>();
   private mo: MutationObserver | null = null;
@@ -130,7 +134,7 @@ export class FeedObserver {
 
     // 3. New, re-attached and placeholder elements in affected containers.
     const added: FeedItemImpl[] = [];
-    const reattached = new Set<FeedItemImpl>();
+    const reattached = new Map<FeedItemImpl, ItemStatus>();
     for (const w of dirty) {
       const elements = [...w.containers].flatMap((c) => feed.safeItems(c, w.state));
       for (const el of elements) {
@@ -138,18 +142,15 @@ export class FeedObserver {
         const known = knownId ? registry.get(knownId) : undefined;
         if (known?.connected) continue;
         const id = known ? known.id : (feed.identityOf(el, w.state)?.id ?? null);
-        if (id === null) {
-          w.state.placeholders.add(el);
-          continue;
-        }
-        w.state.placeholders.delete(el);
+        if (id === null) continue;
         const existing = registry.get(id);
         if (existing && !existing.connected) {
+          const prev = existing.status;
           registry.rebind(existing, el);
           existing.connected = true;
           existing.invalidateText();
           feed.evaluate(existing);
-          reattached.add(existing);
+          reattached.set(existing, prev);
         } else if (!existing) {
           added.push(...feed.addElements(w.state, [el], 0, feed.baseUrl));
         }
@@ -171,7 +172,7 @@ export class FeedObserver {
     }
 
     for (const item of gone) if (!item.connected) feed.notifyRemoved(item);
-    for (const item of reattached) feed.notifyUpdated(item, item.status);
+    for (const [item, prev] of reattached) feed.notifyUpdated(item, prev);
     for (const item of changedItems) {
       const prev = item.status;
       item.invalidateText();
@@ -179,6 +180,7 @@ export class FeedObserver {
     }
     for (const item of added) feed.notifyAdded(item);
     this.stats.push(timers.now() - t0);
+    if (this.stats.length > MAX_STATS) this.stats.shift();
   }
 
   private startLostTimer(w: Watch): void {
