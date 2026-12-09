@@ -1,7 +1,6 @@
-import { HEADING } from '../content/fields';
 import { childPosition } from '../env/dom';
 import { round4 } from '../env/num';
-import { NAMING_ATTRS, quoted } from '../selector/attrs';
+import { HEADING, NAMING_ATTRS, quoted } from '../selector/attrs';
 import { evaluateSelector } from '../selector/evaluate';
 import { cssEscape } from '../selector/generate';
 import { stableClasses } from '../signature/classes';
