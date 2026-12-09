@@ -75,7 +75,7 @@ Spec: `spec/SPEC-04.md`. Plan: `spec/PLAN-04.md` (cited by section). Notes: `spe
   - Files: `src/llm/contract.ts`, `src/llm/index.ts`, `tests/unit/llm/contract.test.ts`, `tests/unit/api.test.ts`
   - Accept: a valid request comes back typed; anything else throws `LLM_BAD_REQUEST`; `bun run check` passes.
   - Commit: `feat(llm): parseLlmRequest validates a request from another context (T77)`
-- [ ] **T78 — The `feedgrab-proxy-only` export condition**
+- [x] **T78 — The `feedgrab-proxy-only` export condition**
   - Depends: T73
   - Read: PLAN §2
   - Files: `scripts/build.ts`, `package.json`, `scripts/node-smoke.mjs`, `tests/unit/build.test.ts` as needed
