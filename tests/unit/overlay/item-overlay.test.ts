@@ -4,6 +4,7 @@ import { captureSample } from '../../../src/feed/sample';
 import { openFeed } from '../../../src/feed/unified-feed';
 import { overlayItem } from '../../../src/overlay/item-overlay';
 import { createProfile } from '../../../src/profile/profile';
+import { parseHtml } from '../../../src/server/parse';
 import { sigL2 } from '../../../src/signature/signature';
 import { loadFixture } from '../../helpers/dom';
 import { domSnapshot } from '../../helpers/snapshot';
@@ -49,6 +50,30 @@ test('a positioned item keeps its position; its own inline values come back on r
   expect(el.style.isolation).toBe('auto');
   expect(el.style.getPropertyPriority('isolation')).toBe('important');
   expect(el.style.position).toBe('sticky');
+});
+
+test('an inline element holding blocks becomes a block while covered; inline ones stay', () => {
+  const doc = parseHtml(
+    '<style>a { display: inline }</style><main><a id="card" href="/p"><article><p>A post</p></article></a>' +
+      '<a id="text" href="/q">a <b>link</b></a><div id="box"><p>x</p></div></main>',
+    'https://example.com/',
+  );
+  const card = doc.getElementById('card')!;
+  const o = overlayItem(card);
+  expect(card.style.display).toBe('block');
+  o.sync();
+  expect(card.style.display).toBe('block');
+  o.remove();
+  expect(card.hasAttribute('style')).toBe(false);
+  card.setAttribute('style', 'display: inline');
+  overlayItem(card).remove();
+  expect(card.getAttribute('style')).toBe('display: inline;');
+  for (const id of ['text', 'box']) {
+    const el = doc.getElementById(id)!;
+    const k = overlayItem(el);
+    expect(el.style.display).toBe('');
+    k.remove();
+  }
 });
 
 test('two layers on one item share its styles until the last is removed', async () => {
