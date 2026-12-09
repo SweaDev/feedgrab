@@ -1,4 +1,4 @@
-import { FeedgrabError } from '../errors';
+import { FeedgrabError, parseUrl } from '../errors';
 import type { FeedDescriptor, SiteProfile } from '../types';
 import { migrate } from './migrate';
 import { normalizeDescriptor, stableJson } from './normalize';
@@ -13,7 +13,7 @@ export function createProfile(input: {
   pathPattern?: string;
   feeds: FeedDescriptor[];
 }): SiteProfile {
-  const url = new globalThis.URL(String(input.url));
+  const url = parseUrl(input.url);
   return {
     version: CURRENT_PROFILE_VERSION,
     hostname: url.host.toLowerCase(),
