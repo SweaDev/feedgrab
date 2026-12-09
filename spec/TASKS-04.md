@@ -95,7 +95,7 @@ Spec: `spec/SPEC-04.md`. Plan: `spec/PLAN-04.md` (cited by section). Notes: `spe
   - Files: `src/env/num.ts`, `src/env/text.ts`, `src/selector/candidates.ts`, `src/detect/*`, `src/content/*`, `src/feed/item-id.ts`, `src/env/dom.ts`, `src/browser.ts`, `src/server.ts`, `src/server/parse.ts`, `src/exclude/llm-classifier.ts`, tests as needed
   - Accept: one `round4`, `cleanText`, candidate helper set and heading list; no `isHiddenRendered`/`itemId`; entry files only re-export; classifier `dispose` clears its retry timer and failures aren't cached; `bun run check`, `build` and `check-size` pass.
   - Commit: `refactor: one helper per job, no dead code (T80)`
-- [ ] **T81 — Tests for untested modules**
+- [x] **T81 — Tests for untested modules**
   - Depends: T79
   - Files: `tests/unit/content/article.test.ts`, `tests/unit/llm/run-model-stub.test.ts`, `tests/unit/profile/migrate.test.ts`, `tests/unit/fixtures.test.ts`, `tests/unit/api.test.ts`
   - Accept: the new tests pass; every top-level fixture has its expected file; `/llm` and `/overlay` export lists are exact.
