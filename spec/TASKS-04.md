@@ -31,7 +31,7 @@ Spec: `spec/SPEC-04.md`. Plan: `spec/PLAN-04.md` (cited by section). Notes: `spe
   - Files: `src/detect/detect.ts`, `src/detect/llm-refine.ts`, `tests/unit/detect/llm-refine.test.ts`
   - Accept: heuristic results with a repeated id come back once on the error, empty and merge paths; `bun run check` passes.
   - Commit: `fix(detect): LLM refinement dedupes descriptor ids on every path (T69)`
-- [ ] **T70 — Relative include rules rescue parts**
+- [x] **T70 — Relative include rules rescue parts**
   - Depends: none
   - Files: `src/exclude/engine.ts`, `tests/unit/exclude/engine.test.ts`
   - Accept: an include `:scope > .x` rescues a part `.x` that a builtin excludes; `bun run check` passes.
