@@ -63,7 +63,13 @@ test('feedgrab (core) value exports', () => {
 });
 
 test('feedgrab/llm, /llm/providers, /server, /overlay, /page, /article', () => {
-  for (const k of ['handleLlmRequest', 'createModel', 'createModelFromEnv', 'readEnvConfig']) {
+  for (const k of [
+    'handleLlmRequest',
+    'createModel',
+    'createModelFromEnv',
+    'readEnvConfig',
+    'parseLlmRequest',
+  ]) {
     expect(typeof (llm as Record<string, unknown>)[k]).toBe('function');
   }
   expect(Object.keys(providers.allProviders).sort()).toEqual([
