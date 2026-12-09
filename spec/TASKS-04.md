@@ -46,7 +46,7 @@ Spec: `spec/SPEC-04.md`. Plan: `spec/PLAN-04.md` (cited by section). Notes: `spe
   - Files: `src/profile/match.ts`, `src/profile/profile.ts`, `src/overlay/open-overlay.ts`, `src/types.ts`, tests under `tests/unit/profile/`
   - Accept: `matchProfile('nope', …)` is `undefined`; `createProfile` with a bad URL throws `INVALID_PROFILE`; `openOverlay` with a bad URL mounts nothing; `FeedDescriptor.include` is `SelectorRule[]`; `bun run check` passes.
   - Commit: `fix(profile): bad URLs throw FeedgrabError or match nothing (T72)`
-- [ ] **T73 — Version 0.13.1**
+- [x] **T73 — Version 0.13.1**
   - Depends: T65–T72
   - Files: `README.md`, `package.json`, `src/index.ts`, `tests/unit/smoke.test.ts`, `scripts/release-tags.txt`
   - Accept: full Definition of Done; tag `v0.13.1`.
