@@ -1,3 +1,4 @@
+import { cleanText } from '../env/text';
 import type { ContentKind, ImageInfo, ItemContent, MediaInfo, PageDescription } from '../types';
 import { toIsoDate } from './fields';
 import { mediaFromElement, parseDuration } from './media';
@@ -5,8 +6,6 @@ import { FILE_PROVIDER, resolveProvider } from './providers';
 import { absoluteUrl } from './url';
 
 type Json = Record<string, unknown>;
-
-const clean = (s: unknown) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim() : '');
 
 /** `<meta property|name=… content=…>` values, first one per key. */
 function metaMap(doc: Document): Map<string, string> {
@@ -18,7 +17,7 @@ function metaMap(doc: Document): Map<string, string> {
       m.getAttribute('itemprop') ??
       ''
     ).toLowerCase();
-    const value = clean(m.getAttribute('content'));
+    const value = cleanText(m.getAttribute('content'));
     if (key && value && !out.has(key)) out.set(key, value);
   }
   return out;
@@ -66,7 +65,7 @@ function mainNode(nodes: Json[]): { node: Json; kind: ContentKind } | null {
 }
 
 const str = (v: unknown): string | undefined => {
-  if (typeof v === 'string') return clean(v) || undefined;
+  if (typeof v === 'string') return cleanText(v) || undefined;
   if (Array.isArray(v)) return str(v[0]);
   if (v && typeof v === 'object') {
     const o = v as Json;
@@ -106,8 +105,8 @@ function urlsAgree(head: string, given: string): boolean {
 
 /** Whether two titles name the same page: one contains the other ("Post" in "Post - Site"). */
 function titlesAgree(a: string | undefined, b: string): boolean {
-  const x = clean(a).toLowerCase();
-  const y = clean(b).toLowerCase();
+  const x = cleanText(a).toLowerCase();
+  const y = cleanText(b).toLowerCase();
   return !x || !y || x.includes(y) || y.includes(x);
 }
 
@@ -198,7 +197,7 @@ export function describePage(doc: Document, url: string): PageDescription {
       if (!m.embedUrl && provider.embedUrl) m.embedUrl = provider.embedUrl;
     }
     if (kindHint === 'pdf' && !m.url && provider?.provider === FILE_PROVIDER) m.url = canonical;
-    const mime = clean(node.encodingFormat) || meta.get('og:video:type') || elementMedia?.mime;
+    const mime = cleanText(node.encodingFormat) || meta.get('og:video:type') || elementMedia?.mime;
     if (mime && m.url) m.mime = mime;
     const poster = abs(str(node.thumbnailUrl)) ?? abs(meta.get('og:image')) ?? elementMedia?.poster;
     if (poster && kindHint !== 'pdf') m.poster = poster;
@@ -234,7 +233,7 @@ export function describePage(doc: Document, url: string): PageDescription {
     name(node.name) ??
     meta.get('og:title') ??
     meta.get('twitter:title') ??
-    clean(doc.title);
+    cleanText(doc.title);
   if (title) content.title = title;
   const author =
     name(node.author) ?? name(node.creator) ?? meta.get('author') ?? meta.get('article:author');
@@ -246,7 +245,7 @@ export function describePage(doc: Document, url: string): PageDescription {
       meta.get('date'),
   );
   if (published) content.publishedAt = published;
-  const text = clean(node.description) || meta.get('og:description') || meta.get('description');
+  const text = cleanText(node.description) || meta.get('og:description') || meta.get('description');
   if (text) content.text = text;
   if (media) content.media = media;
 
