@@ -18,7 +18,7 @@ Spec: `spec/SPEC-04.md`. Tasks: `spec/TASKS-04.md`. Notes: `spec/NOTES-04.md`. E
 // profile/match.ts: hostSpecificity(pattern, url): 2 exact, 1.5 `www.` + bare pattern, 1 `*.domain`
 // feed/item-id.ts
 function itemIdFor(url: string, opts?: { baseUrl?: string; descriptor?: Pick<FeedDescriptor,'permalinkParams'|'permalinkIgnore'>; ignoreParams?: readonly string[] }): string | null;
-// content/kind.ts: CONTENT_KINDS, MEDIA_KINDS ('image'|'video'|'audio'|'pdf')
+// content/kind.ts: CONTENT_KINDS, MEDIA_KINDS ('video'|'audio'|'pdf', NOTES T76)
 // env/dom.ts: OVERLAY_ATTR = 'data-feedgrab-overlay'
 // content/providers.ts: FILE_PROVIDER = 'file'; MediaProvider.label?; providerLabel(name)
 // llm/contract.ts: parseLlmRequest(value: unknown): LlmRequest  (FeedgrabError 'LLM_BAD_REQUEST')
@@ -38,8 +38,8 @@ function itemIdFor(url: string, opts?: { baseUrl?: string; descriptor?: Pick<Fee
 ## Releases
 | Tag | Contents |
 |---|---|
-| v0.13.1 | §1 |
-| v0.14.0 | §2 |
+| v0.13.1 | §1, tests |
+| v0.14.0 | §2, README, tests |
 | v0.14.1 | §3 |
 
 ## Public API
