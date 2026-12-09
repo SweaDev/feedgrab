@@ -4,7 +4,7 @@ export { type ItemOverlay, overlayItem } from './item-overlay';
 export { type OverlayOptions, openOverlay } from './open-overlay';
 export type { PanelDeps, PickRequest } from './panel';
 export { type PickOptions, pickElement } from './picker';
-export type { Action, DraftFeed, OverlayMode, OverlayState } from './state';
+export type { Action, DraftFeed, OverlayMode, OverlayState, RuleList } from './state';
 export {
   DARK_THEME,
   DEFAULT_THEME,
