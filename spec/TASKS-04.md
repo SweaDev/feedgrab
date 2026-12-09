@@ -89,7 +89,7 @@ Spec: `spec/SPEC-04.md`. Plan: `spec/PLAN-04.md` (cited by section). Notes: `spe
 
 ## Phase W — Hygiene, docs and README (v0.14.1)
 
-- [ ] **T80 — One helper per job, no dead code**
+- [x] **T80 — One helper per job, no dead code**
   - Depends: T79
   - Read: PLAN §3
   - Files: `src/env/num.ts`, `src/env/text.ts`, `src/selector/candidates.ts`, `src/detect/*`, `src/content/*`, `src/feed/item-id.ts`, `src/env/dom.ts`, `src/browser.ts`, `src/server.ts`, `src/server/parse.ts`, `src/exclude/llm-classifier.ts`, tests as needed
