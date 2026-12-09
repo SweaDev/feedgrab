@@ -8,10 +8,12 @@
   "exports": {
     ".": {
       "types": "./dist/types/index.d.ts",
+      "feedgrab-proxy-only": "./dist/proxy/index.js",
       "import": "./dist/index.js"
     },
     "./overlay": {
       "types": "./dist/types/overlay/index.d.ts",
+      "feedgrab-proxy-only": "./dist/proxy/overlay/index.js",
       "import": "./dist/overlay/index.js"
     },
     "./server": {
@@ -20,6 +22,7 @@
     },
     "./llm": {
       "types": "./dist/types/llm/index.d.ts",
+      "feedgrab-proxy-only": "./dist/proxy/llm/index.js",
       "import": "./dist/llm/index.js"
     },
     "./llm/providers": {
@@ -28,10 +31,12 @@
     },
     "./page": {
       "types": "./dist/types/page.d.ts",
+      "feedgrab-proxy-only": "./dist/proxy/page.js",
       "import": "./dist/page.js"
     },
     "./article": {
       "types": "./dist/types/article.d.ts",
+      "feedgrab-proxy-only": "./dist/proxy/article.js",
       "import": "./dist/article.js"
     },
     "./browser": "./dist/browser.global.js",
