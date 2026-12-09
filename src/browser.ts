@@ -1,4 +1,3 @@
-import pkg from '../package.json';
 import * as core from './index';
 import * as overlay from './overlay/index';
 
@@ -6,5 +5,5 @@ import * as overlay from './overlay/index';
 (globalThis as Record<string, unknown>).Feedgrab = {
   ...core,
   ...overlay,
-  version: pkg.version,
+  version: core.VERSION,
 };
