@@ -1,6 +1,6 @@
 import { resolveBackend } from '../llm/backend';
 import type { DetectOptions, FeedDescriptor } from '../types';
-import { descriptorFromCandidate } from './descriptor';
+import { descriptorFromCandidate, uniqueById } from './descriptor';
 import { findCandidates } from './heuristic';
 import { refineWithLlm } from './llm-refine';
 
@@ -17,13 +17,8 @@ export async function detectFeeds(
 ): Promise<FeedDescriptor[]> {
   const candidates = findCandidates(doc, opts);
   if (opts.llm) return refineWithLlm(doc, candidates, resolveBackend(opts.llm), opts);
-  const seen = new Set<string>();
-  const descriptors: FeedDescriptor[] = [];
-  for (const c of candidates) {
-    const d = descriptorFromCandidate(c, 'heuristic');
-    if (seen.has(d.id)) continue;
-    seen.add(d.id);
-    descriptors.push(d);
-  }
-  return descriptors;
+  return uniqueById(
+    candidates.map((c) => descriptorFromCandidate(c, 'heuristic')),
+    (d) => d.id,
+  );
 }
