@@ -54,20 +54,39 @@ const PROPS = [
   ['isolation', 'isolate', /^isolate$/],
 ] as const;
 
+/** Displays that put a box inside its parent's lines (or none): not block-level. */
+const NOT_BLOCK = /^(inline|contents|none|$)/;
+
 /**
- * Makes the element the layer's containing block and its own stacking context, and stretches the
- * layer from the padding box to the border box.
+ * An inline element split around a block child (an `<a>` wrapping a card): its fragments next to
+ * the block are empty, and Firefox builds an absolute child's containing block from them, so the
+ * layer would be 0 px wide. As a block it lays out the same and holds the layer.
+ */
+function splitInline(el: Element, host: Element, display: (e: Element) => string): boolean {
+  if (display(el) !== 'inline') return false;
+  for (const c of Array.from(el.children))
+    if (c !== host && !NOT_BLOCK.test(display(c))) return true;
+  return false;
+}
+
+/**
+ * Makes the element the layer's containing block and its own stacking context (a block, when it
+ * is an inline holding blocks), and stretches the layer from the padding box to the border box.
  */
 function hold(el: Element, h: Held, host: HTMLElement): void {
   const s = (el as HTMLElement).style;
-  const cs = getWindow(el.ownerDocument)?.getComputedStyle?.(el);
+  const win = getWindow(el.ownerDocument);
+  const cs = win?.getComputedStyle?.(el);
   const get = (p: string) => cs?.getPropertyValue(p) ?? '';
-  if (s)
-    for (const [p, v, keep] of PROPS)
-      if (!keep.test(get(p))) {
-        h.saved[p] ??= [s.getPropertyValue(p), s.getPropertyPriority(p), v];
-        s.setProperty(p, v);
-      }
+  const set = (p: string, v: string) => {
+    h.saved[p] ??= [s.getPropertyValue(p), s.getPropertyPriority(p), v];
+    s.setProperty(p, v);
+  };
+  if (s) {
+    for (const [p, v, keep] of PROPS) if (!keep.test(get(p))) set(p, v);
+    const display = (e: Element) => win?.getComputedStyle?.(e).getPropertyValue('display') ?? '';
+    if (splitInline(el, host, display)) set('display', 'block');
+  }
   for (const side of ['top', 'right', 'bottom', 'left'])
     host.style.setProperty(side, `${-(Number.parseFloat(get(`border-${side}-width`)) || 0)}px`);
 }
@@ -85,7 +104,8 @@ function release(el: Element, h: Held): void {
  * root, appended as its last child). The layer is pure CSS (`position: absolute; inset: 0`), so
  * nothing is measured: it covers the element in any layout and scrolls with it in any scroller.
  * While a layer is on it, the element gets `position: relative` (when it was static) and
- * `isolation: isolate`, so the layer paints above the element's own parts while the page's headers
+ * `isolation: isolate` (and `display: block` when it is an inline holding blocks, such as an `<a>`
+ * around a card, whose box would otherwise not cover them), so the layer paints above the element's own parts while the page's headers
  * and menus stay above both; `remove()` puts back its inline styles. The layer ignores the pointer
  * unless `block` is set (or `block(true)` called): then the element's content can't be hovered or
  * clicked through it, while controls the host draws in the layer still work. feedgrab never reads
