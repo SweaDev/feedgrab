@@ -9,3 +9,4 @@ v0.10.0 58d60911ff1ca8e370db997c212790d9a8a32f64 v0.10.0: describePageItem (feed
 v0.11.0 125cca52fe4e2309bcae1e9194baa14ba29c80be v0.11.0: describePage ignores a head left over from another page (single-page apps) and reports it as stale
 v0.12.0 f5f609f4712872cdd55df57a21f6b05e27c67f89 v0.12.0: overlayItem covers its item with CSS, so its layer holds its place in any layout and paints above the item's own parts
 v0.13.0 a35e53f2c18476c2fe0241a8f1b97091856aeb37 v0.13.0: overlayItem can block the pointer, so a host's layer keeps hovers and clicks from the item under it; the IIFE budget is 125 KB
+v0.13.1 5436cdc34b5387abad9c79faff3b628a897f3cba v0.13.1: fixes from an audit: ingest keeps baseUrl, true prevStatus, no live-feed leaks, hasLayout re-measures, blocking layers follow no link, unique LLM descriptor ids, relative includes rescue parts, bad URLs throw FeedgrabError
