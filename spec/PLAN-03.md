@@ -30,6 +30,8 @@ type PageItem = {
 |---|---|
 | v0.10.0 | §1, §2, README, tests |
 | v0.11.0 | §4, README, tests |
+| v0.12.0 | `overlayItem` covers its item with CSS (T61, NOTES-03), README, tests |
+| v0.13.0 | `overlayItem`'s `block` (T63, NOTES-03), README, tests |
 
 ## 4. Stale heads (`src/content/page.ts`)
 A single-page app that moves to another page changes the URL, `document.title` and the body, but often leaves the head (canonical link, Open Graph, Twitter, JSON-LD) describing the first page.
@@ -41,3 +43,4 @@ A single-page app that moves to another page changes the URL, `document.title` a
 02 exports plus `feedgrab/page`: `describePageItem`. Types: `PageItem`, `PageItemOptions`. `PageDescription.stale` (v0.11.0). `overlayItem`'s `block` option and `ItemOverlay.block()` (v0.13.0).
 
 ## Decisions
+03 logged its decisions in `spec/NOTES-03.md`.
