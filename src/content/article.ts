@@ -1,4 +1,5 @@
 import { Readability } from '@mozilla/readability';
+import { cleanText } from '../env/text';
 import type { Article } from '../types';
 import { toIsoDate } from './fields';
 
@@ -15,7 +16,7 @@ export function extractArticle(doc: Document): Article | null {
     return null;
   }
   if (!parsed?.content) return null;
-  const clean = (s: string | null | undefined) => s?.replace(/\s+/g, ' ').trim() || undefined;
+  const clean = (s: string | null | undefined) => cleanText(s) || undefined;
   const out: Article = {
     html: parsed.content,
     text: (parsed.textContent ?? '').replace(/\n{3,}/g, '\n\n').trim(),
