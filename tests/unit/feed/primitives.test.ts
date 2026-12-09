@@ -3,12 +3,13 @@ import type { FeedgrabError } from '../../../src/errors';
 import { AsyncQueue } from '../../../src/feed/async-queue';
 import { Emitter } from '../../../src/feed/emitter';
 import { FeedItemImpl } from '../../../src/feed/feed-item';
-import { itemId } from '../../../src/feed/item-id';
+import { itemIdentity } from '../../../src/feed/item-id';
 import { ItemRegistry } from '../../../src/feed/registry';
 import { parseHtml } from '../../../src/server';
 import { loadFixture } from '../../helpers/dom';
 
 const BASE = 'https://site.test/feed';
+const idOf = (el: Element) => itemIdentity(el, BASE)?.id ?? null;
 
 test('same permalink with tracking params / hash → same id', () => {
   const doc = parseHtml(
@@ -17,7 +18,7 @@ test('same permalink with tracking params / hash → same id', () => {
      <div id="c"><a href="/p/2"><time>1h</time></a></div>`,
     BASE,
   );
-  const id = (s: string) => itemId(doc.getElementById(s)!, BASE);
+  const id = (s: string) => idOf(doc.getElementById(s)!);
   expect(id('a')).toBe(id('b'));
   expect(id('a')).not.toBe(id('c'));
   expect(id('a')).toMatch(/^i_[0-9a-z]{7}$/);
@@ -28,12 +29,12 @@ test('text fallback and placeholder', () => {
     '<div id="t">A post with enough text</div><div id="s"><div class="line"></div></div><div id="j"><a href="javascript:void(0)">Short</a></div><div id="h"><a href="#top">x</a></div>',
     BASE,
   );
-  expect(itemId(doc.getElementById('t')!, BASE)).toMatch(/^i_/);
-  expect(itemId(doc.getElementById('s')!, BASE)).toBeNull();
-  expect(itemId(doc.getElementById('j')!, BASE)).toBeNull();
-  expect(itemId(doc.getElementById('h')!, BASE)).toBeNull();
+  expect(idOf(doc.getElementById('t')!)).toMatch(/^i_/);
+  expect(idOf(doc.getElementById('s')!)).toBeNull();
+  expect(idOf(doc.getElementById('j')!)).toBeNull();
+  expect(idOf(doc.getElementById('h')!)).toBeNull();
   const ph = loadFixture('placeholder');
-  expect(itemId(ph.querySelector('.skeleton')!, BASE)).toBeNull();
+  expect(idOf(ph.querySelector('.skeleton')!)).toBeNull();
 });
 
 test('emitter: unsubscribe, once and error routing without recursion', () => {
