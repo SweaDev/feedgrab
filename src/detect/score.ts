@@ -1,4 +1,5 @@
 import { elementChildren, getWindow, hasLayout, OVERLAY_ATTR } from '../env/dom';
+import { round4 } from '../env/num';
 import { textLength } from '../env/text';
 import { sigL2 } from '../signature/signature';
 import type { Features } from '../types';
@@ -51,9 +52,6 @@ function fraction(items: Element[], pred: (el: Element) => boolean): number {
 }
 
 /** Rounds to 4 decimals (determinism). */
-export function round4(n: number): number {
-  return Math.round(n * 1e4) / 1e4;
-}
 
 /** Computes the normalized features of a container + item group. */
 export function computeFeatures(
