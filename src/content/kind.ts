@@ -1,8 +1,7 @@
+import { round4 } from '../env/num';
 import type { ContentKind, FeedContentType, MediaInfo } from '../types';
 import type { FoundMedia } from './media';
 import { FEED_KIND_SHARE, IMAGE_MAX_TEXT, KIND_CONFIDENCE } from './score';
-
-const round = (n: number) => Math.round(n * 1e4) / 1e4;
 
 /** Every item content kind, in the order kinds are listed in (and ties are broken by). */
 export const CONTENT_KINDS: readonly ContentKind[] = ['post', 'image', 'video', 'audio', 'pdf'];
@@ -32,7 +31,7 @@ export function feedType(kinds: readonly ContentKind[]): {
   >;
   if (!kinds.length) return { type: 'post', kinds: shares };
   for (const k of kinds) shares[k] += 1;
-  for (const k of CONTENT_KINDS) shares[k] = round(shares[k] / kinds.length);
+  for (const k of CONTENT_KINDS) shares[k] = round4(shares[k] / kinds.length);
   let best: ContentKind = 'post';
   for (const k of CONTENT_KINDS) if (shares[k] > shares[best]) best = k;
   return { type: shares[best] >= FEED_KIND_SHARE ? best : 'mixed', kinds: shares };
