@@ -40,3 +40,12 @@ export function toFeedgrabError(e: unknown, code: ErrorCode): FeedgrabError {
   const message = e instanceof Error ? e.message : String(e);
   return new FeedgrabError(code, message, { cause: e });
 }
+
+/** Parses a URL, or throws `FeedgrabError` with `code` when it isn't one. */
+export function parseUrl(url: string | URL, code: ErrorCode = 'INVALID_PROFILE'): URL {
+  try {
+    return new globalThis.URL(String(url));
+  } catch (e) {
+    throw new FeedgrabError(code, `Not a valid URL: ${String(url)}`, e);
+  }
+}
