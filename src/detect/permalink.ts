@@ -1,4 +1,4 @@
-import { elementChildren } from '../env/dom';
+import { childPosition } from '../env/dom';
 import { evaluateSelector } from '../selector/evaluate';
 import { cssEscape } from '../selector/generate';
 import { stableClasses } from '../signature/classes';
@@ -154,11 +154,7 @@ function selectorCandidates(root: Element, a: Element): string[] {
     const parent: Element | null = n.parentElement;
     if (!parent) break;
     const tag = n.localName;
-    const nth =
-      elementChildren(parent)
-        .filter((c) => c.localName === tag)
-        .indexOf(n) + 1;
-    steps.unshift(`${tag}:nth-of-type(${nth})`);
+    steps.unshift(`${tag}:nth-of-type(${childPosition(n, true)})`);
   }
   if (steps.length) out.push(`:scope > ${steps.join(' > ')}`);
   return out;
@@ -241,6 +237,7 @@ export function suggestPermalinks(
 ): PermalinkCandidate[] {
   const root = opts.reference ?? items[0];
   if (!root) return [];
+  const samples = items.length ? items : [root];
   const heading = headingLink(root);
   const seen = new Set<string>();
   const ranked: (PermalinkCandidate & { order: number })[] = [];
@@ -248,14 +245,14 @@ export function suggestPermalinks(
     const url = canonicalUrl(a.getAttribute('href') ?? '', baseUrl);
     if (!url || seen.has(url)) continue;
     seen.add(url);
-    const value = relativeSelector(root, a, items);
+    const value = relativeSelector(root, a, samples);
     if (!value) continue;
-    const found = items.flatMap((s) => {
+    const found = samples.flatMap((s) => {
       const l = firstLink(s, value);
       const u = l && canonicalUrl(l.getAttribute('href') ?? '', baseUrl);
       return u ? [u] : [];
     });
-    const coverage = found.length / items.length;
+    const coverage = found.length / samples.length;
     const uniqueness = found.length > 1 ? new Set(found).size / found.length : 0;
     const score =
       (isExplicit(a) ? 4 : 0) +
@@ -272,7 +269,7 @@ export function suggestPermalinks(
       url,
       text: text.trim().slice(0, MAX_TEXT),
       score: round(score),
-      params: paramStats(found, items.length),
+      params: paramStats(found, samples.length),
       order: ranked.length,
     });
     if (ranked.length >= MAX_CANDIDATES) break;
