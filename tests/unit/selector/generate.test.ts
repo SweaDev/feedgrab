@@ -6,6 +6,7 @@ import {
   cssEscape,
   itemSelector,
 } from '../../../src/selector/generate';
+import { parseHtml } from '../../../src/server';
 import { fixtureTruth, loadFixture } from '../../helpers/dom';
 
 const FIXTURES = [
@@ -66,4 +67,15 @@ test('cssEscape and path selector', () => {
   const art = doc.querySelectorAll('article')[2]!;
   const path = buildPathSelector(art, doc.body);
   expect(doc.querySelector(path)).toBe(art);
+});
+
+test('a positional path counts an overlay host as CSS does', () => {
+  const doc = parseHtml(
+    '<div id="r"><p>a</p><div data-feedgrab-overlay></div><p>b</p></div>',
+    'https://t.test/',
+  );
+  const root = doc.getElementById('r')!;
+  const target = root.children[2]!;
+  const sel = buildPathSelector(target, root);
+  expect(evaluateSelector({ type: 'css', value: sel }, root)).toEqual([target]);
 });
