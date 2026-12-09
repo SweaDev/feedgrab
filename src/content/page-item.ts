@@ -1,6 +1,5 @@
-import { canonicalUrl } from '../detect/permalink';
 import { checkDescriptor } from '../feed/check';
-import { permalinkId } from '../feed/item-id';
+import { itemIdFor, permalinkId } from '../feed/item-id';
 import { hostSpecificity, matchProfile } from '../profile/match';
 import type {
   FeedDescriptor,
@@ -57,12 +56,9 @@ export function describePageItem(doc: Document, url: string, opts: PageItemOptio
     undefined,
   ];
   const ids: string[] = [];
-  for (const d of descriptors) {
-    const keep = d?.permalinkParams;
-    const drop = [...(d?.permalinkIgnore ?? []), ...(opts.ignoreParams ?? [])];
+  for (const descriptor of descriptors) {
     for (const u of [url, content.url]) {
-      const c = canonicalUrl(u, u, keep, drop);
-      const id = c ? permalinkId(c) : undefined;
+      const id = itemIdFor(u, { descriptor, ignoreParams: opts.ignoreParams });
       if (id && !ids.includes(id)) ids.push(id);
     }
   }
