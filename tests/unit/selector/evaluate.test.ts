@@ -1,6 +1,12 @@
 import { expect, test } from 'bun:test';
 import { FeedgrabError } from '../../../src/errors';
-import { evaluateSelector, resolveContainers, resolveItems } from '../../../src/selector/evaluate';
+import {
+  evaluateSelector,
+  queryAll,
+  queryFirst,
+  resolveContainers,
+  resolveItems,
+} from '../../../src/selector/evaluate';
 import { matchSelector, validateSelector } from '../../../src/selector/match';
 import { loadFixture } from '../../helpers/dom';
 
@@ -68,4 +74,18 @@ test('matchSelector has no boxes without layout and honors root', () => {
   const r = matchSelector(doc, { type: 'css', value: 'a' }, { root: timeline });
   expect(r.boxes).toBeUndefined();
   expect(r.elements.every((el) => timeline.contains(el))).toBe(true);
+});
+
+test('queryAll and queryFirst find nothing for a selector that is invalid', () => {
+  expect(queryAll({ type: 'css', value: 'article.post' }, doc)).toHaveLength(12);
+  expect(queryFirst({ type: 'css', value: 'article.post' }, doc)).toBe(
+    doc.querySelector('article.post'),
+  );
+  for (const sel of [
+    { type: 'css', value: 'div[[' },
+    { type: 'xpath', value: '//[' },
+  ] as const) {
+    expect(queryAll(sel, doc)).toEqual([]);
+    expect(queryFirst(sel, doc)).toBeNull();
+  }
 });
