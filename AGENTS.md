@@ -1,8 +1,8 @@
 # AGENTS.md
 
 Guide for coding agents working in this repo. Read it before you start; it's meant to save you from
-re-reading the whole codebase. For the details behind it, see the current spec set: `spec/SPEC-04.md`
-(requirements), `spec/PLAN-04.md` (design), `spec/TASKS-04.md` and `spec/NOTES-04.md` (places where
+re-reading the whole codebase. For the details behind it, see the current spec set: `spec/SPEC-05.md`
+(requirements), `spec/PLAN-05.md` (design), `spec/TASKS-05.md` and `spec/NOTES-05.md` (places where
 the code intentionally differs from the plan). v1, 02 and 03 are in the `-01`, `-02` and `-03` files. `README.md` is the
 user-facing overview; the full API is in `docs/API.md` and LLM setup in `docs/LLM.md`. Keep the
 README short (pitch, picture, a tour, install, links) and put detail in `docs/`.
@@ -109,7 +109,7 @@ Layers: imports point **downward only**, with no cycles (PLAN §3.2).
 | L2 | `exclude/{builtin,specificity,rules,engine}.ts`, `llm/backend.ts` | `BUILTIN_RULES`, CSS/XPath specificity, rule matching, `evaluateItem` (precedence/include rescue/parts); `resolveBackend` |
 | L3 | `detect/llm-refine.ts`, `exclude/llm-classifier.ts`, `cleanup/remove.ts` | LLM refinement of detections; batched + cached text classifier (errors expire); `removeItem`/`removeParts` with `restore()` |
 | L4 | `feed/{unified-feed,observer,ingest,registry,item-id,feed-item,emitter,async-queue,check,sample}.ts`, `content/{describe,page-item}.ts` | `openFeed`, the MutationObserver pipeline, `ingest`, ordering, stable ids and `itemIdFor`, events, async iteration, `checkDescriptor`, sampling; `describeItem`/`describeFeed`; `describePageItem` (feed, item or page) |
-| L5 | `overlay/*` | `openOverlay` (host, theme, styles, highlighter, picker, pure `state.ts` reducer, `panel.ts`), `overlayItem` (a host's layer in one item) |
+| L5 | `overlay/*` | `openOverlay` (host, theme, styles, highlighter, picker, pure `state.ts` reducer, `panel.ts`), `overlayItem` (a host's layer in one item; `backing.ts` makes the item opaque, `media-filter.ts` filters its media) |
 | Server | `server/parse.ts` | `parseHtml`/`disposeDocument` on happy-dom, with the `xpath` engine |
 | Entry | `index.ts`, `server.ts`, `browser.ts`, `page.ts`, `article.ts`, `llm/index.ts`, `llm/providers.ts`, `overlay/index.ts` | Re-exports and wiring only |
 
@@ -139,7 +139,9 @@ AI SDK code, for content scripts that only talk to a backend through a proxy.
 - **Read-only invariant.** Detection, the overlay, iteration, and `ingest` must never mutate the
   page DOM. Only `removeItem`/`removeParts` do, marking nodes with `data-fd-removed`, and `overlayItem`, which
   appends its own layer to an item (and sets `position`/`isolation` on it until removed, and
-  `display: block` on an inline item that holds blocks).
+  `display: block` on an inline item that holds blocks; and, only when asked, `background-color`
+  with `back`, and `data-feedgrab-media`, `--fd-media-filter` and one shared `<style>` with
+  `filterMedia`).
   `tests/unit/feed/readonly.test.ts` compares DOM snapshots on every fixture. The overlay adds
   exactly one node, `<div data-feedgrab-overlay>` with an open shadow root (no custom
   elements).
@@ -230,17 +232,17 @@ AI SDK code, for content scripts that only talk to a backend through a proxy.
 - Never weaken a test or relax a threshold to make it pass. Heuristic tuning goes only through the
   constants in `detect/score.ts`, and must be logged.
 - Changing the public API? Update `src/index.ts` (or the relevant entry), `tests/unit/api.test.ts`
-  (which asserts the export list), the API table in `docs/API.md`, and the Public API section of the current plan (`spec/PLAN-04.md`).
+  (which asserts the export list), the API table in `docs/API.md`, and the Public API section of the current plan (`spec/PLAN-05.md`).
 
 ## Spec and decision log
 
-- The current design is `spec/PLAN-04.md` (earlier: `spec/PLAN-01.md` to `spec/PLAN-03.md`). When the
+- The current design is `spec/PLAN-05.md` (earlier: `spec/PLAN-01.md` to `spec/PLAN-04.md`). When the
   code must deviate, append `- T<nn>|<topic>: <decision> — <reason>` to the current NOTES file
-  (`spec/NOTES-04.md`),
+  (`spec/NOTES-05.md`),
   and update SPEC/PLAN if the deviation changes documented behaviour. Finished spec sets are frozen;
   their line references no longer constrain edits.
 - New work that is planned as tasks follows the TASKS format: Depends / Read / Files / Do / Accept /
-  Commit. Work that doesn't fit the current spec starts the next numbered set (`SPEC-05`, …).
+  Commit. Work that doesn't fit the current spec starts the next numbered set (`SPEC-06`, …).
 
 ## Git and releases
 
