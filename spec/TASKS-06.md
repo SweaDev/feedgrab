@@ -16,7 +16,7 @@ Spec: `spec/SPEC-06.md`. Plan: `spec/PLAN-06.md` (cited by section). Notes: `spe
   - Files: `src/vocabulary.ts`, `src/types.ts`, `src/selector/{attrs,evaluate,generate}.ts`, their users, `tests/unit/selector/{evaluate,generate}.test.ts`
   - Accept: kinds and field names are listed once; no other copy of the helpers; the export list and every existing test are unchanged; `bun run check`, `build` and `check-size` pass.
   - Commit: `docs(tasks): T91 done`
-- [ ] **T92 — Dependencies within their ranges**
+- [x] **T92 — Dependencies within their ranges**
   - Depends: none
   - Read: PLAN §3
   - Files: `package.json`, `bun.lock`, `biome.json`
