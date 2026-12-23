@@ -4,7 +4,7 @@ Spec: `spec/SPEC-05.md`. Plan: `spec/PLAN-05.md` (cited by section). Notes: `spe
 
 ## Phase X — Layers that hide, feeds with names (v0.15.0)
 
-- [ ] **T86 — Feeds have an optional name**
+- [x] **T86 — Feeds have an optional name**
   - Depends: none
   - Read: PLAN §1
   - Files: `src/types.ts`, `src/profile/schema.ts`, `tests/unit/profile/name.test.ts`
