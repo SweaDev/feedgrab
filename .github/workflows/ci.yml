@@ -5,6 +5,9 @@ on:
   workflow_call:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   ci:
     runs-on: ubuntu-latest
@@ -18,7 +21,7 @@ jobs:
           node-version: 24
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
 
@@ -55,3 +58,12 @@ jobs:
 
       - name: Build example extension (Firefox)
         run: bun run --filter feedgrab-example-extension build:firefox
+
+      # Last, so everything above ran on the Node that releases are built with.
+      - name: Setup the oldest supported Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Node smoke test on the oldest supported Node
+        run: node scripts/node-smoke.mjs
