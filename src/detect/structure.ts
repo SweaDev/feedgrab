@@ -1,9 +1,8 @@
-import { childPosition } from '../env/dom';
 import { round4 } from '../env/num';
 import { normalizeText } from '../env/text';
-import { NAMING_ATTRS, quoted } from '../selector/attrs';
-import { evaluateSelector } from '../selector/evaluate';
-import { cssEscape } from '../selector/generate';
+import { css, NAMING_ATTRS, quoted } from '../selector/attrs';
+import { queryFirst } from '../selector/evaluate';
+import { cssEscape, positionalPath } from '../selector/generate';
 import { stableClasses } from '../signature/classes';
 import type {
   ItemStructure,
@@ -26,16 +25,6 @@ const MIN_ITEMS_FOR_REQUIRED = 3;
 /** Items with at least this share of the reference's parts are its peers (not ads or headings). */
 const PEER_SHARE = 0.5;
 const MAX_TEXT = 60;
-
-const css = (value: string): Selector => ({ type: 'css', value });
-
-function first(root: Element, sel: Selector): Element | null {
-  try {
-    return evaluateSelector(sel, root)[0] ?? null;
-  } catch {
-    return null;
-  }
-}
 
 function label(el: Element): string {
   const tag = el.localName;
@@ -69,17 +58,12 @@ export function selectorCandidates(root: Element, el: Element): string[] {
     else if (/^h[1-6]$/.test(anc.localName)) out.push(`${anc.localName} ${tag}`);
   }
   if (!GENERIC.has(tag)) out.push(tag);
-  const steps: string[] = [];
-  for (let n: Element | null = el; n && n !== root; n = n.parentElement) {
-    const parent: Element | null = n.parentElement;
-    if (!parent) break;
-    steps.unshift(`${n.localName}:nth-of-type(${childPosition(n, true)})`);
-  }
-  if (steps.length) out.push(`:scope > ${steps.join(' > ')}`);
+  const path = positionalPath(root, el);
+  if (path) out.push(path);
   return out;
 }
 
-const has = (item: Element, sel: Selector) => first(item, sel) !== null;
+const has = (item: Element, sel: Selector) => queryFirst(sel, item) !== null;
 
 function coverage(items: Element[], sel: Selector): number {
   return items.length ? items.filter((it) => has(it, sel)).length / items.length : 0;
@@ -107,7 +91,7 @@ export function suggestStructure(
   const seen = new Set<string>();
   Array.from(root.querySelectorAll(PARTS)).forEach((el, order) => {
     const options = selectorCandidates(root, el)
-      .filter((value) => first(root, css(value)) === el)
+      .filter((value) => queryFirst(css(value), root) === el)
       .map((value) => ({ value, cov: coverage(pool, css(value)) }));
     const best = Math.max(...options.map((o) => o.cov));
     const pick = options.find((o) => o.cov >= best - TOLERANCE);
@@ -179,7 +163,7 @@ export function partCoverage(items: Element[], part: Pick<StructurePart, 'select
 
 /** Short text of `part` in `item` (its text, `alt` or `aria-label`), or '' when it has none. */
 export function partText(item: Element, part: Pick<StructurePart, 'selector'>): string {
-  const el = first(item, part.selector);
+  const el = queryFirst(part.selector, item);
   if (!el) return '';
   const text =
     normalizeText(el, 500) || el.getAttribute('alt') || el.getAttribute('aria-label') || '';
