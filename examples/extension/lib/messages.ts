@@ -4,8 +4,7 @@ import { browser } from 'wxt/browser';
 /** Content → background: run an LLM request with the configured model. */
 export type LlmMessage = { type: 'fd:llm'; req: LlmRequest };
 export type LlmReply =
-  | { ok: true; res: unknown }
-  | { ok: false; error: { code?: string; message: string } };
+  { ok: true; res: unknown } | { ok: false; error: { code?: string; message: string } };
 /** Popup → content: start detection + overlay on this page. */
 export type StartDetectMessage = { type: 'fd:start-detect' };
 /** Any → content: stored profiles changed, re-open the feed. */
