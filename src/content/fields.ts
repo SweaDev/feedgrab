@@ -1,7 +1,7 @@
 import { isOverlayHost } from '../env/dom';
 import { cleanText, normalizeText } from '../env/text';
 import { HEADING } from '../selector/attrs';
-import { evaluateSelector } from '../selector/evaluate';
+import { queryFirst } from '../selector/evaluate';
 import type { FieldName, FieldRule, ImageInfo } from '../types';
 import { parseDuration } from './media';
 import { MAX_HTML, MAX_IMAGES, MIN_IMAGE_SIZE } from './score';
@@ -72,14 +72,6 @@ const KEEP_ATTRS = new Set([
   'rowspan',
 ]);
 
-function first(root: Element, rule: FieldRule): Element | null {
-  try {
-    return evaluateSelector(rule.selector, root)[0] ?? null;
-  } catch {
-    return null;
-  }
-}
-
 /** ISO 8601 of a machine-readable date (`2024-05-01`, `2024-05-01T10:00Z`), else undefined. */
 export function toIsoDate(value: string | null | undefined): string | undefined {
   const v = value?.trim();
@@ -124,7 +116,7 @@ export function readField(
   rule: FieldRule,
   base: string,
 ): string | undefined {
-  const el = first(item, rule);
+  const el = queryFirst(rule.selector, item);
   if (!el) return undefined;
   const source = rule.source ?? (URL_FIELDS.has(name) ? 'attr' : 'text');
   if (source === 'html') return cleanHtml(el, base);
