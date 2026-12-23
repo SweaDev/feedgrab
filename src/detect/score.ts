@@ -51,8 +51,6 @@ function fraction(items: Element[], pred: (el: Element) => boolean): number {
   return items.length ? items.filter(pred).length / items.length : 0;
 }
 
-/** Rounds to 4 decimals (determinism). */
-
 /** Computes the normalized features of a container + item group. */
 export function computeFeatures(
   c: { container: Element; items: Element[] },
