@@ -5,6 +5,7 @@ import {
   containerSelector,
   cssEscape,
   itemSelector,
+  positionalPath,
 } from '../../../src/selector/generate';
 import { parseHtml } from '../../../src/server';
 import { fixtureTruth, loadFixture } from '../../helpers/dom';
@@ -78,4 +79,18 @@ test('a positional path counts an overlay host as CSS does', () => {
   const target = root.children[2]!;
   const sel = buildPathSelector(target, root);
   expect(evaluateSelector({ type: 'css', value: sel }, root)).toEqual([target]);
+});
+
+test('positionalPath leads from an item to one of its elements', () => {
+  const doc = parseHtml(
+    '<ul><li><a>1</a><b><a>2</a><a>3</a></b></li></ul><p>x</p>',
+    'https://t.test/',
+  );
+  const item = doc.querySelector('li')!;
+  const target = item.querySelectorAll('b a')[1]!;
+  const path = positionalPath(item, target);
+  expect(path).toBe(':scope > b:nth-of-type(1) > a:nth-of-type(2)');
+  expect(evaluateSelector({ type: 'css', value: path as string }, item)).toEqual([target]);
+  expect(positionalPath(item, item)).toBeNull();
+  expect(positionalPath(item, doc.querySelector('p')!)).toBeNull();
 });
