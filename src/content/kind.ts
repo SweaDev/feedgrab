@@ -1,10 +1,11 @@
 import { round4 } from '../env/num';
 import type { ContentKind, FeedContentType, MediaInfo } from '../types';
+import { CONTENT_KINDS as KINDS } from '../vocabulary';
 import type { FoundMedia } from './media';
 import { FEED_KIND_SHARE, IMAGE_MAX_TEXT, KIND_CONFIDENCE } from './score';
 
 /** Every item content kind, in the order kinds are listed in (and ties are broken by). */
-export const CONTENT_KINDS: readonly ContentKind[] = ['post', 'image', 'video', 'audio', 'pdf'];
+export const CONTENT_KINDS: readonly ContentKind[] = KINDS;
 
 /** The kinds of playable media (`MediaInfo.kind`): what a viewer plays or shows in a player. */
 export const MEDIA_KINDS: readonly MediaInfo['kind'][] = ['video', 'audio', 'pdf'];
