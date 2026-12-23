@@ -32,7 +32,13 @@ export type { BuiltinRule } from './exclude/builtin';
 export { BUILTIN_RULES } from './exclude/builtin';
 export type { DescriptorCheck } from './feed/check';
 export { checkDescriptor } from './feed/check';
-export { itemIdFor, type PermalinkRules, permalinkId } from './feed/item-id';
+export {
+  type IdOptions,
+  itemIdFor,
+  type PermalinkRules,
+  permalinkId,
+  shortItemId,
+} from './feed/item-id';
 export { captureSample } from './feed/sample';
 export { openFeed } from './feed/unified-feed';
 export type * from './llm/contract';
