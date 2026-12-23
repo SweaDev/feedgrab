@@ -33,8 +33,8 @@ export type ItemIdentity = { id: string; permalink?: string };
 
 /**
  * Stable identity: a hash of the canonical permalink (from `permalink` when it finds a link,
- * else the heuristic; keeping only `params` when given, else dropping `ignore` too), else of the text (when it has at least `minItemTextLength`
- * characters), else null (a placeholder).
+ * else the heuristic; keeping only `params` when given, else dropping `ignore` too), else of the
+ * text (when it has at least `minItemTextLength` characters), else null (a placeholder).
  */
 export function itemIdentity(
   el: Element,
