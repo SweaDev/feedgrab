@@ -21,7 +21,7 @@ test('same permalink with tracking params / hash → same id', () => {
   const id = (s: string) => idOf(doc.getElementById(s)!);
   expect(id('a')).toBe(id('b'));
   expect(id('a')).not.toBe(id('c'));
-  expect(id('a')).toMatch(/^i_[0-9a-z]{7}$/);
+  expect(id('a')).toMatch(/^i_[0-9a-z]{21}$/);
 });
 
 test('text fallback and placeholder', () => {
