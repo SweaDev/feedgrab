@@ -48,7 +48,7 @@ Spec: `spec/SPEC-06.md`. Plan: `spec/PLAN-06.md` (cited by section). Notes: `spe
   - Files: `src/env/hash.ts`, `src/feed/item-id.ts`, `tests/unit/env/hash-text.test.ts`, `tests/unit/feed/item-id.test.ts`
   - Accept: a long id starts with the short id of the same link or text; 200,000 ids have no collision, also in the part after the short id; Bun and browsers agree.
   - Commit: `feat(feed): item ids are long enough for large libraries (T96)`
-- [ ] **T97 — Hosts can keep short ids**
+- [x] **T97 — Hosts can keep short ids**
   - Depends: T96
   - Read: PLAN §4
   - Files: `src/types.ts`, `src/feed/{unified-feed,check,item-id}.ts`, `src/content/page-item.ts`, `src/index.ts`, `tests/unit/api.test.ts`, `tests/unit/feed/item-id.test.ts`, `tests/unit/content/page-item.test.ts`
