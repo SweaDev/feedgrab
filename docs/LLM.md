@@ -18,7 +18,8 @@ FD_LLM_API_KEY=          # not needed for Ollama
 - **Extensions**: values are inlined at build time (dev builds only; an inlined API key ends up in
   the bundle, so distributed builds should take keys from a settings page). Ollama must allow
   extension origins: `OLLAMA_ORIGINS="chrome-extension://*,moz-extension://*" ollama serve`.
-- Only compact DOM skeletons and item text (truncated) are sent. Text rules are classified in
+- Only compact DOM skeletons and item text (truncated) are sent. The text is escaped and
+  presented to the model as data, so a post can't pose as another item or as an instruction. Text rules are classified in
   batches and cached by text hash.
 
 ## Extensions: keep keys out of the page
@@ -69,7 +70,7 @@ browser.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
 ```
 
 A complete WXT example (popup, options page, background proxy, content script) lives in
-[`examples/extension`](examples/extension/README.md).
+[`examples/extension`](../examples/extension/README.md).
 
 ## Headless browsers
 
