@@ -4,7 +4,7 @@ Spec: `spec/SPEC-06.md`. Plan: `spec/PLAN-06.md` (cited by section). Notes: `spe
 
 ## Phase Y — One source per rule (v0.15.1)
 
-- [ ] **T90 — Page text can't break out of a prompt**
+- [x] **T90 — Page text can't break out of a prompt**
   - Depends: none
   - Read: PLAN §1
   - Files: `src/llm/prompts.ts`, `tests/unit/llm/prompts.test.ts`
