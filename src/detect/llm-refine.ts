@@ -3,14 +3,14 @@ import { toFeedgrabError } from '../errors';
 import type { ResolvedBackend } from '../llm/backend';
 import type { DetectRequest, DetectResponse } from '../llm/contract';
 import { normalizeRule } from '../profile/normalize';
-import { evaluateSelector, resolveItems } from '../selector/evaluate';
+import { css } from '../selector/attrs';
+import { queryFirst, resolveItems } from '../selector/evaluate';
 import type {
   Candidate,
   DetectOptions,
   FeedContent,
   FeedDescriptor,
   FieldName,
-  Selector,
   SelectorRule,
 } from '../types';
 import { compareDocumentOrder } from './candidate';
@@ -18,18 +18,6 @@ import { descriptorFromCandidate, descriptorId, uniqueById } from './descriptor'
 import { buildSkeleton } from './skeleton';
 
 type Refined = { d: FeedDescriptor; first: Element };
-
-function css(value: string): Selector {
-  return { type: 'css', value };
-}
-
-function tryEvaluate(sel: Selector, ctx: Document | Element): Element[] | null {
-  try {
-    return evaluateSelector(sel, ctx);
-  } catch {
-    return null;
-  }
-}
 
 /** The LLM's content type and the field selectors that find something in the first item. */
 function contentOf(
@@ -41,8 +29,7 @@ function contentOf(
   const sample = items[0];
   for (const [name, value] of Object.entries(feed.fields ?? {}) as [FieldName, string][]) {
     if (!value || !sample) continue;
-    const found = tryEvaluate(css(value), sample);
-    if (found?.length) fields[name] = { selector: css(value) };
+    if (queryFirst(css(value), sample)) fields[name] = { selector: css(value) };
   }
   return Object.keys(fields).length
     ? { type: feed.contentType, fields }
@@ -55,8 +42,7 @@ function validateFeed(
   candidates: Candidate[],
   minItems: number,
 ): Refined | null {
-  const containers = tryEvaluate(css(feed.containerSelector), doc);
-  const first = containers?.[0];
+  const first = queryFirst(css(feed.containerSelector), doc);
   if (!first) return null;
   const item = css(feed.itemSelector);
   let items: Element[];
@@ -73,8 +59,7 @@ function validateFeed(
 
   const exclude: SelectorRule[] = [];
   for (const ex of feed.exclusions) {
-    const matches = tryEvaluate(css(ex.selector), first);
-    if (!matches || matches.length === 0) continue;
+    if (!queryFirst(css(ex.selector), first)) continue;
     exclude.push(
       normalizeRule({
         kind: 'selector',
