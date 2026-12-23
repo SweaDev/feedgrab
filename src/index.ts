@@ -54,4 +54,4 @@ export { registerXPathEngine } from './selector/xpath';
 export type * from './types';
 
 /** Library version. */
-export const VERSION = '0.15.1';
+export const VERSION = '0.16.0';
