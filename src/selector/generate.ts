@@ -1,6 +1,8 @@
 import { childPosition, elementChildren } from '../env/dom';
 import { isStableClass, isStableToken, stableClasses } from '../signature/classes';
 import type { Selector } from '../types';
+import { css, quoted } from './attrs';
+import { queryFirst } from './evaluate';
 
 /** Attributes considered stable enough for selectors (never `data-fixture-*`). */
 export const STABLE_ATTRS = [
@@ -42,10 +44,6 @@ export function cssEscape(value: string): string {
   return out;
 }
 
-function attrValue(v: string): string {
-  return `"${v.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
-}
-
 /** Simple selectors for one element, most preferred first. */
 function simpleCandidates(el: Element): string[] {
   const tag = el.tagName.toLowerCase();
@@ -56,7 +54,7 @@ function simpleCandidates(el: Element): string[] {
   out.push(...classes);
   for (const name of STABLE_ATTRS) {
     const v = el.getAttribute(name);
-    if (v && v.length <= 60) out.push(`[${name}=${attrValue(v)}]`);
+    if (v && v.length <= 60) out.push(`[${name}=${quoted(v)}]`);
   }
   if (classes.length) out.push(tag + classes.join(''));
   out.push(tag);
@@ -125,12 +123,12 @@ export function containerSelector(el: Element): Selector {
   const doc = el.ownerDocument;
   const id = el.getAttribute('id');
   if (id && isStableToken(id) && uniqueIn(doc, `#${cssEscape(id)}`, el)) {
-    return { type: 'css', value: `#${cssEscape(id)}` };
+    return css(`#${cssEscape(id)}`);
   }
   try {
-    return { type: 'css', value: findUnique(el) };
+    return css(findUnique(el));
   } catch {
-    return { type: 'css', value: buildPathSelector(el, doc.body ?? doc.documentElement) };
+    return css(buildPathSelector(el, doc.body ?? doc.documentElement));
   }
 }
 
@@ -158,22 +156,26 @@ export function itemSelector(container: Element, items: Element[]): Selector {
     .map((c) => `.${cssEscape(c)}`)
     .join('');
   const direct = items.every((el) => el.parentElement === container);
-  if (!direct) return { type: 'css', value: `:scope ${tag}${classes}` };
+  if (!direct) return css(`:scope ${tag}${classes}`);
   const s1 = `:scope > ${tag}`;
   const set = new Set(items);
   const extra = elementChildren(container).filter(
     (c) => c.tagName.toLowerCase() === tag && !set.has(c),
   );
-  if (extra.length <= 0.5 * items.length || !classes) return { type: 'css', value: s1 };
-  return { type: 'css', value: s1 + classes };
+  if (extra.length <= 0.5 * items.length || !classes) return css(s1);
+  return css(s1 + classes);
 }
 
-function firstIn(root: Element, sel: string): Element | null {
-  try {
-    return root.querySelector(sel);
-  } catch {
-    return null;
-  }
+/**
+ * `:scope > tag:nth-of-type(n) > …` from `root` (exclusive) to `el`: the last resort of the selectors
+ * offered for an item's parts and links. Null when `el` isn't below `root`.
+ */
+export function positionalPath(root: Element, el: Element): string | null {
+  const steps: string[] = [];
+  let cur: Element | null = el;
+  for (; cur && cur !== root; cur = cur.parentElement)
+    steps.unshift(`${cur.localName}:nth-of-type(${childPosition(cur, true)})`);
+  return cur && steps.length ? `:scope > ${steps.join(' > ')}` : null;
 }
 
 /** Options of `generateSelector`. */
@@ -191,17 +193,17 @@ export type GenerateOptions = {
 export function generateSelector(el: Element, opts: GenerateOptions = {}): Selector {
   const root = opts.root;
   if (!root?.contains(el)) return containerSelector(el);
-  if (root === el) return { type: 'css', value: ':scope' };
+  if (root === el) return css(':scope');
   for (const c of simpleCandidates(el)) {
-    if (firstIn(root, `:scope ${c}`) === el) return { type: 'css', value: `:scope ${c}` };
+    if (queryFirst(css(`:scope ${c}`), root) === el) return css(`:scope ${c}`);
   }
   let path = levelSelector(el);
   for (let cur = el.parentElement; cur && cur !== root; cur = cur.parentElement) {
     for (const c of simpleCandidates(cur)) {
       const sel = `:scope ${c} ${path}`;
-      if (firstIn(root, sel) === el) return { type: 'css', value: sel };
+      if (queryFirst(css(sel), root) === el) return css(sel);
     }
     path = `${levelSelector(cur)} > ${path}`;
   }
-  return { type: 'css', value: `:scope > ${path}` };
+  return css(`:scope > ${path}`);
 }
