@@ -13,6 +13,7 @@ import type {
   FieldSummary,
   ItemContent,
 } from '../types';
+import { FIELD_NAMES as FIELDS } from '../vocabulary';
 import { extractContent } from './extract';
 import { AUTHOR, DESCRIPTION, readField, URL_FIELDS } from './fields';
 import { parseDuration } from './media';
@@ -20,18 +21,7 @@ import { FILE_PROVIDER, resolveProvider } from './providers';
 import { absoluteUrl } from './url';
 
 /** Every attribute a field rule can locate, in report order. */
-export const FIELD_NAMES: readonly FieldName[] = [
-  'title',
-  'text',
-  'html',
-  'author',
-  'publishedAt',
-  'image',
-  'mediaUrl',
-  'embedUrl',
-  'poster',
-  'duration',
-];
+export const FIELD_NAMES: readonly FieldName[] = FIELDS;
 
 /** The value of one attribute in an item's content, as a string (undefined when it has none). */
 export function contentField(c: ItemContent, field: FieldName): string | undefined {
