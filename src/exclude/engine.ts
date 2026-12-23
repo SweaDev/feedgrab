@@ -1,7 +1,7 @@
 import { compareDocumentOrder } from '../detect/candidate';
 import { matchStructure } from '../detect/structure';
 import { normalizeRule } from '../profile/normalize';
-import { evaluateSelector } from '../selector/evaluate';
+import { queryAll } from '../selector/evaluate';
 import { isSameKindSig, sigL1 } from '../signature/signature';
 import type {
   ExclusionMatch,
@@ -13,7 +13,7 @@ import type {
   SelectorRule,
 } from '../types';
 import { BUILTIN_RULES, OUTLIER_RULE_ID, STRUCTURE_RULE_ID } from './builtin';
-import { matchBuiltin, matchSelectorRule } from './rules';
+import { matchBuiltin, matchSelectorRule, safeMatches } from './rules';
 import { compareSpecificity, type Specificity, selectorSpecificity } from './specificity';
 
 /** LLM classification result for one item. */
@@ -61,18 +61,9 @@ function selectorRules(rules: FeedDescriptor['exclude']): (SelectorRule & { id: 
 
 /** True when an include rule covers `el`: by CSS `matches`, or evaluated relative to the item. */
 function matchesInclude(el: Element, item: Element, rule: SelectorRule): boolean {
-  if (rule.selector.type === 'css') {
-    try {
-      if (el.matches(rule.selector.value)) return true;
-    } catch {
-      // A relative selector (`:scope > …`) is evaluated against the item below.
-    }
-  }
-  try {
-    return evaluateSelector(rule.selector, item).includes(el);
-  } catch {
-    return false;
-  }
+  if (rule.selector.type === 'css' && safeMatches(el, rule.selector.value)) return true;
+  // A relative selector (`:scope > …`) is evaluated against the item.
+  return queryAll(rule.selector, item).includes(el);
 }
 
 /**
