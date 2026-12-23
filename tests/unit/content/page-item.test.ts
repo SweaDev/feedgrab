@@ -5,7 +5,7 @@ import { describePageItem } from '../../../src/content/page-item';
 import { detectFeeds } from '../../../src/detect/detect';
 import { canonicalUrl } from '../../../src/detect/permalink';
 import { checkDescriptor } from '../../../src/feed/check';
-import { permalinkId } from '../../../src/feed/item-id';
+import { permalinkId, shortItemId } from '../../../src/feed/item-id';
 import { createProfile } from '../../../src/profile/profile';
 import { parseHtml } from '../../../src/server';
 import type { SiteProfile } from '../../../src/types';
@@ -127,4 +127,12 @@ test("a bare-host site's profiles apply on its www host", async () => {
   const page = describePageItem(loadFixture('blog-list', url), url, { profiles });
   expect(page.role).toBe('feed');
   expect(page.feed?.descriptorId).toBe(profiles[0]!.feeds[0]!.id);
+});
+
+test('shortIds gives the short ids of the page', async () => {
+  const { profiles, feedDoc } = await blogProfiles();
+  const long = describePageItem(feedDoc, FEED_URL, { profiles });
+  const short = describePageItem(feedDoc, FEED_URL, { profiles, shortIds: true });
+  expect(short.id).toBe(permalinkId(FEED_URL, { shortIds: true }));
+  expect(short.ids).toEqual(long.ids.map(shortItemId));
 });
