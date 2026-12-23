@@ -34,7 +34,7 @@ Spec: `spec/SPEC-06.md`. Plan: `spec/PLAN-06.md` (cited by section). Notes: `spe
   - Files: `.github/workflows/ci.yml`, `.github/workflows/release.yml`
   - Accept: actionlint passes; only `publish` can write, and it neither checks out nor installs anything.
   - Commit: `docs(tasks): T94 done`
-- [ ] **T95 — Docs and version 0.15.1**
+- [x] **T95 — Docs and version 0.15.1**
   - Depends: T90–T94
   - Files: `docs/LLM.md`, `AGENTS.md`, `CLAUDE.md`, `README.md`, `package.json`, `src/index.ts`, `tests/unit/smoke.test.ts`, `scripts/release-tags.txt`
   - Accept: no broken links; full Definition of Done; tag `v0.15.1`.
