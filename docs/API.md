@@ -19,7 +19,8 @@ Bundlers that set the **`feedgrab-proxy-only`** export condition get the same en
 
 ## Core concepts
 
-- **FeedDescriptor**: one feed as serializable data: a `container` selector (may match several
+- **FeedDescriptor**: one feed as serializable data: an optional `name` for people (yours; feedgrab
+  only keeps it), a `container` selector (may match several
   containers), an `item` selector evaluated **relative to each container** (generated selectors look
   like `:scope > article`), `exclude`/`include` rules, `source`, `confidence`, `confirmed`, and an
   optional `permalink` selector (relative to the item) for the link that identifies each item, and
@@ -106,7 +107,7 @@ Bundlers that set the **`feedgrab-proxy-only`** export condition get the same en
 | `openOverlay(doc, proposals, opts?)` | overlay | Confirm/edit UI with a draggable, collapsible panel (`title`, `position`, `onMove`); resolves with a `SiteProfile`. |
 | `pickElement(doc, { filter?, signal? })` | overlay | Let the user click an element. |
 | `createHighlighter(doc, layer)` | overlay | Outline page elements from a host's own shadow-root layer (`set`, `refresh`, `destroy`), without touching them. |
-| `overlayItem(el, { attr?, block? })` | overlay | A host's own shadow-root layer inside an item (`host`, `root`, `sync`, `remove`, `block`): pure CSS, so it covers the item in any layout, scrolls with it, paints above the item's own parts, stays under the page's headers and menus, and ignores the pointer unless `block` is on (then the item can't be hovered or clicked through it, and presses stop at the layer; the host's own controls in it still work). While it is on, the item gets `position: relative` (if static) and `isolation: isolate`, and `display: block` when it is an inline holding blocks (an `<a>` around a card), so the layer covers it in every browser. feedgrab never reads it as content. |
+| `overlayItem(el, { attr?, block? })` | overlay | A host's own shadow-root layer inside an item (`host`, `root`, `sync`, `remove`, `block`, `back`, `filterMedia`): pure CSS, so it covers the item in any layout, scrolls with it, paints above the item's own parts, stays under the page's headers and menus, and ignores the pointer unless `block` is on (then the item can't be hovered or clicked through it, and presses stop at the layer; the host's own controls in it still work). While it is on, the item gets `position: relative` (if static) and `isolation: isolate`, and `display: block` when it is an inline holding blocks (an `<a>` around a card), so the layer covers it in every browser. `back(true)` makes the item opaque in the colour already seen behind it, so a `backdrop-filter` in the layer hides all of it on any page (see Veiling an item). `filterMedia('blur(6px)')` filters only its images, videos and embeds, and `filterMedia(null)` stops. feedgrab never reads it as content. |
 | `DEFAULT_THEME` / `DARK_THEME` / `themeToCss(theme)` | overlay | Light and dark overlay themes, and the `--fd-*` CSS of a theme. |
 | `describePage(doc, url)` | page | An item's own page as `ItemContent` plus `url` (canonical), `siteName` and `oembedUrl`: kind, title, author, date, text, images and playable media from JSON-LD, Open Graph/Twitter cards, page `video`/`audio`/PDF embeds and known providers. A head left over from another page (a single-page app moved on: its URL and title both disagree with the page's) is ignored and `stale: true` is set, so a host can fetch `url` and describe that instead. Never fetches. |
 | `describePageItem(doc, url, { profiles?, ignoreParams? })` | page | The page a host has open as something to keep like a feed item: `role` (`feed` when a feed of the matching profile shows items there, `item` for a page of one item on a host with profiles, else `page`), `id` and `ids` (the `FeedItem.id`s the host's feeds would give a link to it, per descriptor permalink rules, for matching stored items), the canonical `url`, `feed` (descriptor, type, item count) and `content` (`describePage`). Read-only; never fetches. |
@@ -155,6 +156,27 @@ openOverlay(document, proposals, {
 
 Clicking **Feed N** selects that feed, scrolls its first item to the top of the viewport (below a
 fixed or sticky site header) and outlines it briefly.
+
+## Veiling an item
+
+A layer with a `backdrop-filter` doesn't hide its item on every page. The browser paints a filtered
+copy of what is behind the layer over the original, so the original stays visible wherever the copy is
+see-through. When an ancestor has `opacity`, `filter`, `mask`, `clip-path`, `mix-blend-mode`,
+`will-change: opacity` or the like, the copy no longer includes the page's background, and text shows
+through, sharp. `back(true)` makes the item opaque, so the layer hides all of it everywhere:
+
+```ts
+const layer = overlayItem(item.element, { block: true });
+layer.root.innerHTML = '<div style="position:absolute;inset:0;backdrop-filter:blur(6px)"></div>';
+layer.back(true); // blur everything
+// or, without the backdrop-filter: layer.filterMedia('blur(6px)'); // blur media, text stays readable
+layer.remove(); // the item is as it was
+```
+
+The backing is one flat colour: over a gradient or an image it can differ slightly from the page.
+`filterMedia` misses images that a stylesheet sets as a background. Call `sync()` when the page
+changed the item or its theme. `back` needs relative colours (Chromium 119, Firefox 128) when a
+background is see-through.
 
 ## Read-only guarantee
 
