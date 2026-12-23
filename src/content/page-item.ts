@@ -58,11 +58,15 @@ export function describePageItem(doc: Document, url: string, opts: PageItemOptio
   const ids: string[] = [];
   for (const descriptor of descriptors) {
     for (const u of [url, content.url]) {
-      const id = itemIdFor(u, { descriptor, ignoreParams: opts.ignoreParams });
+      const id = itemIdFor(u, {
+        descriptor,
+        ignoreParams: opts.ignoreParams,
+        shortIds: opts.shortIds,
+      });
       if (id && !ids.includes(id)) ids.push(id);
     }
   }
-  if (ids.length === 0) ids.push(permalinkId(content.url));
+  if (ids.length === 0) ids.push(permalinkId(content.url, opts));
   const feed = feedOf(doc, url, profiles);
   const role: PageItem['role'] = feed
     ? 'feed'
