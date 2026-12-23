@@ -10,7 +10,7 @@ scripts/setup-env.sh   # tools, Bun, the sibling Ghostify checkout, git identity
 bun install
 ```
 
-Needs Bun ≥ 1.3 and Node ≥ 20 (CI uses Node 24). `bun run test:e2e` also needs the Playwright
+Needs Bun ≥ 1.3 and Node ≥ 22 (CI uses Node 24, and runs the built package on 22 too). `bun run test:e2e` also needs the Playwright
 browsers: `bunx playwright install --with-deps chromium firefox`.
 
 ## Scripts
