@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { isParsedDocument } from '../../../src/env/dom';
+import { evaluateSelector } from '../../../src/selector/evaluate';
 import { getXPathEngine } from '../../../src/selector/xpath';
 import { disposeDocument, parseHtml } from '../../../src/server';
 import { domSnapshot } from '../../helpers/snapshot';
@@ -32,4 +33,16 @@ test('domSnapshot drops the overlay host', () => {
   host.setAttribute('data-feedgrab-overlay', '');
   doc.documentElement.appendChild(host);
   expect(domSnapshot(doc)).toBe(before);
+});
+
+test('XPath gives the nodes a browser gives', () => {
+  const doc = parseHtml(
+    '<body><main><h2>One</h2><a>1</a><h2>Two</h2><div><a>2</a><a>3</a></div></main><footer><a>4</a></footer></body>',
+  );
+  const texts = (value: string) =>
+    evaluateSelector({ type: 'xpath', value }, doc).map((e) => e.textContent);
+  // Each link once, in document order, also after more than one heading.
+  expect(texts('//h2/following::a')).toEqual(['1', '2', '3', '4']);
+  expect(texts('//a/preceding::h2')).toEqual(['One', 'Two']);
+  expect(texts('//div[count(a)=2.]')).toEqual(['23']);
 });
