@@ -5,6 +5,9 @@ on:
     tags:
       - "v*"
 
+permissions:
+  contents: read
+
 jobs:
   gate:
     runs-on: ubuntu-latest
@@ -56,11 +59,9 @@ jobs:
     needs: main-only
     uses: ./.github/workflows/ci.yml
 
-  release:
+  pack:
     needs: ci
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -71,7 +72,7 @@ jobs:
           node-version: 24
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4
 
@@ -95,7 +96,28 @@ jobs:
       - name: Pack
         run: npm pack
 
+      - name: Upload the tarball
+        uses: actions/upload-artifact@v7
+        with:
+          name: tarball
+          path: feedgrab-*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  # The only job that can write. It runs no code of the project or its dependencies.
+  publish:
+    needs: pack
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the tarball
+        uses: actions/download-artifact@v8
+        with:
+          name: tarball
+
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" feedgrab-*.tgz --title "$GITHUB_REF_NAME" --generate-notes
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" feedgrab-*.tgz --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
