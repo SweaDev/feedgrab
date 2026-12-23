@@ -50,11 +50,6 @@ function multisetJaccard(a: string[], b: string[]): number {
   return inter / union;
 }
 
-/** Jaccard similarity of the stable classes of two elements. */
-export function classSimilarity(a: Element, b: Element): number {
-  return jaccard(stableClasses(a), stableClasses(b));
-}
-
 /** Same tag and similar classes (Jaccard ≥ 0.5), or both classless with similar child shapes. */
 export function isSameKind(a: Element, b: Element): boolean {
   if (a.tagName !== b.tagName) return false;
