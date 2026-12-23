@@ -52,6 +52,7 @@ export class UnifiedFeedImpl implements UnifiedFeed {
   readonly live: boolean;
   readonly builtins: boolean;
   readonly minItemTextLength: number;
+  readonly shortIds: boolean;
   readonly lostTimeoutMs: number;
   readonly baseUrl: string;
   readonly registry = new ItemRegistry();
@@ -71,6 +72,7 @@ export class UnifiedFeedImpl implements UnifiedFeed {
     this.live = opts.live ?? !isParsedDocument(doc);
     this.builtins = opts.builtinExclusions ?? true;
     this.minItemTextLength = opts.minItemTextLength ?? 10;
+    this.shortIds = opts.shortIds ?? false;
     this.lostTimeoutMs = opts.lostTimeoutMs ?? 2000;
     this.baseUrl = opts.baseUrl ?? doc.baseURI ?? doc.URL;
     for (const descriptor of this.profile.feeds) {
@@ -144,14 +146,14 @@ export class UnifiedFeedImpl implements UnifiedFeed {
 
   identityOf(el: Element, state: FeedState, baseUrl = this.baseUrl): ItemIdentity | null {
     const { permalink, permalinkParams, permalinkIgnore } = state.descriptor;
-    return itemIdentity(
-      el,
-      baseUrl,
-      this.minItemTextLength,
+    const { minItemTextLength, shortIds } = this;
+    return itemIdentity(el, baseUrl, {
       permalink,
       permalinkParams,
       permalinkIgnore,
-    );
+      minItemTextLength,
+      shortIds,
+    });
   }
 
   /** Creates, evaluates and registers new items; returns them (events not emitted). */
