@@ -1,8 +1,8 @@
-import { childPosition } from '../env/dom';
 import { round4 } from '../env/num';
-import { HEADING, NAMING_ATTRS, quoted } from '../selector/attrs';
-import { evaluateSelector } from '../selector/evaluate';
-import { cssEscape } from '../selector/generate';
+import { cleanText } from '../env/text';
+import { css, HEADING, NAMING_ATTRS, quoted } from '../selector/attrs';
+import { queryFirst } from '../selector/evaluate';
+import { cssEscape, positionalPath } from '../selector/generate';
 import { stableClasses } from '../signature/classes';
 import type { PermalinkCandidate, PermalinkOptions, PermalinkParam, Selector } from '../types';
 
@@ -88,12 +88,8 @@ function linkFor(el: Element, root: Element): Element | null {
 /** The link the selector points to inside `root`, or null (also for invalid selectors). */
 export function linkBySelector(root: Element, sel: Selector): Element | null {
   if (!sel.value.trim()) return null;
-  try {
-    const m = evaluateSelector(sel, root)[0];
-    return m ? linkFor(m, root) : null;
-  } catch {
-    return null;
-  }
+  const m = queryFirst(sel, root);
+  return m ? linkFor(m, root) : null;
 }
 
 /**
@@ -118,9 +114,7 @@ export function findPermalink(el: Element, baseUrl: string, sel?: Selector): Ele
 
 // ---- suggestions ---------------------------------------------------------------------------
 
-function firstLink(root: Element, css: string): Element | null {
-  return linkBySelector(root, { type: 'css', value: css });
-}
+const firstLink = (root: Element, value: string) => linkBySelector(root, css(value));
 
 /** Ways to describe link `a` of `root`, most general first. */
 function selectorCandidates(root: Element, a: Element): string[] {
@@ -147,14 +141,8 @@ function selectorCandidates(root: Element, a: Element): string[] {
   })();
   for (const seg of path.split('/').filter((s) => WORD_SEGMENT.test(s)))
     out.push(`a[href*=${quoted(`/${seg}/`)}]`);
-  const steps: string[] = [];
-  for (let n: Element | null = a; n && n !== root; n = n.parentElement) {
-    const parent: Element | null = n.parentElement;
-    if (!parent) break;
-    const tag = n.localName;
-    steps.unshift(`${tag}:nth-of-type(${childPosition(n, true)})`);
-  }
-  if (steps.length) out.push(`:scope > ${steps.join(' > ')}`);
+  const positional = positionalPath(root, a);
+  if (positional) out.push(positional);
   return out;
 }
 
@@ -162,10 +150,10 @@ function selectorCandidates(root: Element, a: Element): string[] {
 function relativeSelector(root: Element, a: Element, samples: Element[]): string | null {
   let best: string | null = null;
   let hits = -1;
-  for (const css of selectorCandidates(root, a)) {
-    if (firstLink(root, css) !== a) continue;
-    const h = samples.filter((s) => firstLink(s, css)).length;
-    if (h > hits) [best, hits] = [css, h];
+  for (const value of selectorCandidates(root, a)) {
+    if (firstLink(root, value) !== a) continue;
+    const h = samples.filter((s) => firstLink(s, value)).length;
+    if (h > hits) [best, hits] = [value, h];
   }
   return best;
 }
@@ -258,10 +246,9 @@ export function suggestPermalinks(
       uniqueness +
       (sameSite(url, baseUrl) ? 0.5 : 0) +
       0.25 * (Math.min(depth(a, baseUrl), 8) / 8);
-    const text =
-      (a.textContent ?? '').replace(/\s+/g, ' ').trim() || a.getAttribute('aria-label') || '';
+    const text = cleanText(a.textContent) || a.getAttribute('aria-label') || '';
     ranked.push({
-      selector: { type: 'css', value },
+      selector: css(value),
       url,
       text: text.trim().slice(0, MAX_TEXT),
       score: round4(score),
