@@ -1,4 +1,5 @@
 import { z } from 'zod/mini';
+import { CONTENT_KINDS, FIELD_NAMES } from '../vocabulary';
 
 /** Current `SiteProfile.version`. */
 export const CURRENT_PROFILE_VERSION = 1;
@@ -39,20 +40,6 @@ export const ItemStructureSchema = z.object({
   ),
 });
 
-const KINDS = ['post', 'image', 'video', 'audio', 'pdf'] as const;
-const FIELD_NAMES = [
-  'title',
-  'text',
-  'html',
-  'author',
-  'publishedAt',
-  'image',
-  'mediaUrl',
-  'embedUrl',
-  'poster',
-  'duration',
-] as const;
-
 /** zod schema for `FieldRule`. */
 export const FieldRuleSchema = z.object({
   selector: SelectorSchema,
@@ -62,7 +49,7 @@ export const FieldRuleSchema = z.object({
 
 /** zod schema for `FeedContent`. */
 export const FeedContentSchema = z.object({
-  type: z.enum([...KINDS, 'mixed']),
+  type: z.enum([...CONTENT_KINDS, 'mixed']),
   fields: z.optional(z.partialRecord(z.enum(FIELD_NAMES), FieldRuleSchema)),
 });
 
