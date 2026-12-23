@@ -69,6 +69,7 @@ export const FeedContentSchema = z.object({
 /** zod schema for `FeedDescriptor`. */
 export const FeedDescriptorSchema = z.object({
   id: nonEmpty(),
+  name: z.optional(nonEmpty()),
   container: SelectorSchema,
   item: SelectorSchema,
   exclude: z.array(RuleSchema),
