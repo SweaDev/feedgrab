@@ -28,7 +28,7 @@ Spec: `spec/SPEC-06.md`. Plan: `spec/PLAN-06.md` (cited by section). Notes: `spe
   - Files: `package.json`, `README.md`, `docs/DEVELOPMENT.md`, `AGENTS.md`
   - Accept: `engines.node` is the oldest version every dependency supports, and the docs say the same.
   - Commit: `docs(tasks): T93 done`
-- [ ] **T94 — CI with least rights**
+- [x] **T94 — CI with least rights**
   - Depends: T93
   - Read: PLAN §3
   - Files: `.github/workflows/ci.yml`, `.github/workflows/release.yml`
