@@ -22,7 +22,7 @@ Spec: `spec/SPEC-05.md`. Plan: `spec/PLAN-05.md` (cited by section). Notes: `spe
   - Files: `src/overlay/media-filter.ts`, `src/overlay/item-overlay.ts`, `tests/unit/overlay/item-overlay.test.ts`, `tests/e2e/item-overlay-veil.spec.ts`
   - Accept: images are filtered (also ones added later, and in a shadow root), text and the layer aren't; the shared style goes with the last filtered item; Chromium and Firefox e2e pass.
   - Commit: `feat(overlay): a layer can filter only its item's media (T88)`
-- [ ] **T89 — Docs and version 0.15.0**
+- [x] **T89 — Docs and version 0.15.0**
   - Depends: T86–T88
   - Files: `docs/API.md`, `AGENTS.md`, `CLAUDE.md`, `README.md`, `package.json`, `src/index.ts`, `tests/unit/smoke.test.ts`, `scripts/release-tags.txt`
   - Accept: full Definition of Done; tag `v0.15.0`.
