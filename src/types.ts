@@ -120,6 +120,8 @@ export type PageItemOptions = {
   profiles?: readonly SiteProfile[];
   /** Query parameters the host ignores in every link of the site, besides each feed's own. */
   ignoreParams?: readonly string[];
+  /** Give the short item ids of feedgrab before 0.16 (default false). */
+  shortIds?: boolean;
 };
 
 /** The page a host has open, described as something it can keep like a feed item (`describePageItem`). */
@@ -415,6 +417,11 @@ export type FeedOptions = {
   classifier?: Partial<ClassifierOptions>;
   /** Base URL for permalinks (default `doc.baseURI`). */
   baseUrl?: string;
+  /**
+   * Give the short (32-bit) item ids of feedgrab before 0.16, for a host whose stored ids are short
+   * (default false). A long id starts with the short id of the same item (`shortItemId`).
+   */
+  shortIds?: boolean;
 };
 
 /** Filter for `items()`. */
