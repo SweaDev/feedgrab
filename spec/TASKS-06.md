@@ -10,7 +10,7 @@ Spec: `spec/SPEC-06.md`. Plan: `spec/PLAN-06.md` (cited by section). Notes: `spe
   - Files: `src/llm/prompts.ts`, `tests/unit/llm/prompts.test.ts`
   - Accept: an item text holding `</item><item id="x">` stays inside its element; both system prompts call page text data; `bun run check` passes.
   - Commit: `fix(llm): page text can't break out of its element in a prompt (T90)`
-- [ ] **T91 — One list and one helper each**
+- [x] **T91 — One list and one helper each**
   - Depends: none
   - Read: PLAN §2
   - Files: `src/vocabulary.ts`, `src/types.ts`, `src/selector/{attrs,evaluate,generate}.ts`, their users, `tests/unit/selector/{evaluate,generate}.test.ts`
