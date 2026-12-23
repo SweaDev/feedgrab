@@ -26,7 +26,7 @@ export type DescriptorCheck = {
 export function checkDescriptor(
   doc: Document,
   descriptor: FeedDescriptor,
-  opts: Pick<FeedOptions, 'baseUrl' | 'builtinExclusions'> = {},
+  opts: Pick<FeedOptions, 'baseUrl' | 'builtinExclusions' | 'shortIds'> = {},
 ): DescriptorCheck {
   let items: FeedItem[] = [];
   try {
@@ -35,7 +35,7 @@ export function checkDescriptor(
     const feed = openFeed(
       doc,
       { version: 1, hostname, pathPattern: '/', feeds: [descriptor] },
-      { live: false, builtinExclusions: opts.builtinExclusions ?? false, baseUrl },
+      { ...opts, live: false, builtinExclusions: opts.builtinExclusions ?? false, baseUrl },
     );
     items = feed.items();
     feed.dispose();
