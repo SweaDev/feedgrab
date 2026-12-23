@@ -73,7 +73,7 @@
   },
   "dependencies": {
     "ai": "^7.1.18",
-    "xpath": "^0.0.36",
+    "xpath": "^0.1.0",
     "zod": "^4.6.7"
   },
   "peerDependencies": {
