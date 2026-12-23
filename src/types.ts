@@ -37,6 +37,8 @@ export type RuleRef = { ruleId: string; origin: MatchOrigin };
 /** Serializable description of one feed. */
 export type FeedDescriptor = {
   id: string;
+  /** A name for people, set by the host (e.g. `home-feed-1`); feedgrab only keeps it. */
+  name?: string;
   container: Selector;
   item: Selector;
   exclude: Rule[];
