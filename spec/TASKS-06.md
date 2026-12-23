@@ -22,7 +22,7 @@ Spec: `spec/SPEC-06.md`. Plan: `spec/PLAN-06.md` (cited by section). Notes: `spe
   - Files: `package.json`, `bun.lock`, `biome.json`
   - Accept: `bun audit` lists only advisories with no reachable fix; the full Definition of Done passes.
   - Commit: `docs(tasks): T92 done`
-- [ ] **T93 — Node 22**
+- [x] **T93 — Node 22**
   - Depends: none
   - Read: PLAN §3
   - Files: `package.json`, `README.md`, `docs/DEVELOPMENT.md`, `AGENTS.md`
