@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { detectFeeds } from '../../../src/detect/detect';
 import { captureSample } from '../../../src/feed/sample';
 import { openFeed } from '../../../src/feed/unified-feed';
+import { backdropColor } from '../../../src/overlay/backing';
 import { overlayItem } from '../../../src/overlay/item-overlay';
 import { createProfile } from '../../../src/profile/profile';
 import { parseHtml } from '../../../src/server/parse';
@@ -149,6 +150,10 @@ test('adding or removing overlays emits no feed events', async () => {
     events.push(`removed:${i.id}`);
   });
   const layers = feed.items().map((i) => overlayItem(i.element));
+  for (const l of layers) {
+    l.back(true);
+    l.filterMedia('blur(6px)');
+  }
   await tick();
   for (const l of layers) l.remove();
   await tick();
@@ -179,4 +184,84 @@ test('a blocking layer takes the pointer and keeps presses from the page; hovers
   fire('click');
   expect(seen).toEqual(['pointerover', 'click']);
   o.remove();
+});
+
+const card = (style = '', page = 'background-color: rgb(15, 15, 15);') =>
+  parseHtml(
+    `<html><body style="${page}"><div id="item"${style && ` style="${style}"`}><img src="/a.png"><p>Title</p></div></body></html>`,
+    'https://example.com/',
+  );
+
+test('back makes the item opaque in the colour behind it, and puts its style back', () => {
+  const doc = card('color: red;');
+  const el = doc.getElementById('item')!;
+  const before = domSnapshot(doc);
+  const o = overlayItem(el);
+  o.back(true);
+  expect(el.style.backgroundColor).toBe('rgb(15, 15, 15)');
+  expect(el.style.getPropertyPriority('background-color')).toBe('important');
+  // The page's theme changes under it.
+  doc.body.style.backgroundColor = 'rgb(255, 255, 255)';
+  o.sync();
+  expect(el.style.backgroundColor).toBe('rgb(255, 255, 255)');
+  o.back(false);
+  expect(el.style.backgroundColor).toBe('');
+  o.back(true);
+  o.remove();
+  doc.body.style.backgroundColor = 'rgb(15, 15, 15)';
+  expect(domSnapshot(doc)).toBe(before);
+});
+
+test('back leaves an opaque item alone, and mixes a see-through background in', () => {
+  const opaque = card('background-color: rgb(1, 2, 3)').getElementById('item')!;
+  const a = overlayItem(opaque);
+  a.back(true);
+  expect(opaque.style.backgroundColor).toBe('rgb(1, 2, 3)');
+  expect(opaque.style.getPropertyPriority('background-color')).toBe('');
+  a.remove();
+  expect(backdropColor(opaque, 'rgba(10, 20, 30, 0.25)')).toBe(
+    'color-mix(in srgb, rgb(from rgba(10, 20, 30, 0.25) r g b / 1) 25%, rgb(15, 15, 15))',
+  );
+  expect(backdropColor(opaque, 'oklch(0.5 0.1 20 / 50%)')).toContain(' 50%, rgb(15, 15, 15))');
+  expect(backdropColor(card('', '').getElementById('item')!, '')).toBe('Canvas');
+});
+
+test('back lasts until the last layer that asked for it is gone', () => {
+  const el = card().getElementById('item')!;
+  const a = overlayItem(el);
+  const b = overlayItem(el);
+  a.back(true);
+  b.back(true);
+  a.remove();
+  expect(el.style.backgroundColor).toBe('rgb(15, 15, 15)');
+  b.back(false);
+  expect(el.style.backgroundColor).toBe('');
+  b.remove();
+});
+
+test('filterMedia marks the item and shares one style, gone with the last filtered item', () => {
+  const doc = card();
+  const before = domSnapshot(doc);
+  const el = doc.getElementById('item')!;
+  const o = overlayItem(el);
+  const p = overlayItem(doc.querySelector('p')!);
+  const styles = () => doc.querySelectorAll('style[data-feedgrab-overlay]').length;
+  o.filterMedia('blur(6px)');
+  p.filterMedia('blur(2px)');
+  expect(styles()).toBe(1);
+  expect(el.hasAttribute('data-feedgrab-media')).toBe(true);
+  expect(el.style.getPropertyValue('--fd-media-filter')).toBe('blur(6px)');
+  p.remove();
+  expect(styles()).toBe(1);
+  // The page drops the style and the mark.
+  doc.querySelector('style[data-feedgrab-overlay]')!.remove();
+  el.removeAttribute('data-feedgrab-media');
+  o.sync();
+  expect(styles()).toBe(1);
+  expect(el.hasAttribute('data-feedgrab-media')).toBe(true);
+  o.filterMedia(null);
+  expect(styles()).toBe(0);
+  o.filterMedia('blur(1px)');
+  o.remove();
+  expect(domSnapshot(doc)).toBe(before);
 });
