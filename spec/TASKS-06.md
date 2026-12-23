@@ -42,7 +42,7 @@ Spec: `spec/SPEC-06.md`. Plan: `spec/PLAN-06.md` (cited by section). Notes: `spe
 
 ## Phase Z — Long ids (v0.16.0)
 
-- [ ] **T96 — Item ids of at least 80 bits**
+- [x] **T96 — Item ids of at least 80 bits**
   - Depends: T95
   - Read: PLAN §4
   - Files: `src/env/hash.ts`, `src/feed/item-id.ts`, `tests/unit/env/hash-text.test.ts`, `tests/unit/feed/item-id.test.ts`
