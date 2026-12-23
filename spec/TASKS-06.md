@@ -54,7 +54,7 @@ Spec: `spec/SPEC-06.md`. Plan: `spec/PLAN-06.md` (cited by section). Notes: `spe
   - Files: `src/types.ts`, `src/feed/{unified-feed,check,item-id}.ts`, `src/content/page-item.ts`, `src/index.ts`, `tests/unit/api.test.ts`, `tests/unit/feed/item-id.test.ts`, `tests/unit/content/page-item.test.ts`
   - Accept: with `shortIds` every function gives the 0.15 ids; `shortItemId` of a long id is that id.
   - Commit: `feat(feed): shortIds keeps the ids of 0.15 (T97)`
-- [ ] **T98 — XPath like browsers, docs and version 0.16.0**
+- [x] **T98 — XPath like browsers, docs and version 0.16.0**
   - Depends: T96, T97
   - Read: PLAN §5
   - Files: `package.json`, `bun.lock`, `tests/unit/server/server.test.ts`, `docs/API.md`, `README.md`, `AGENTS.md`, `src/index.ts`, `tests/unit/smoke.test.ts`, `scripts/release-tags.txt`
