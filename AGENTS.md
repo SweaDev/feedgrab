@@ -100,7 +100,7 @@ Layers: imports point **downward only**, with no cycles (PLAN §3.2).
 
 | Layer | Modules | Responsibility |
 |---|---|---|
-| L0 | `types.ts`, `vocabulary.ts`, `errors.ts`, `env/{dom,hash,num,text,timers}.ts` | All public types; the lists of content kinds and field names; `FeedgrabError` + `ErrorCode` + `parseUrl`; `getWindow`, `hasLayout`, `isElement`, `OVERLAY_ATTR`, `childPosition`; FNV-1a `hashString`; `round4`; `normalizeText`/`cleanText`; stubbable `timers` |
+| L0 | `types.ts`, `vocabulary.ts`, `errors.ts`, `env/{dom,hash,num,text,timers}.ts` | All public types; the lists of content kinds and field names; `FeedgrabError` + `ErrorCode` + `parseUrl`; `getWindow`, `hasLayout`, `isElement`, `OVERLAY_ATTR`, `childPosition`; FNV-1a `hashString`, `longHash` for item ids; `round4`; `normalizeText`/`cleanText`; stubbable `timers` |
 | L1 | `selector/{evaluate,match,generate,xpath,attrs}.ts` | CSS/XPath evaluation (`queryAll`/`queryFirst` for selectors that may be invalid), `validateSelector`/`matchSelector`, deterministic in-house selector generation (no finder library), XPath engine registry, naming attributes, `css`, quoting and `HEADING` |
 | L1 | `signature/{classes,signature}.ts` | Stable-class filter (rejects hashed/Tailwind/state classes), `sigL1`/`sigL2`, "same kind" |
 | L1 | `profile/{schema,normalize,migrate,profile,match}.ts` | zod/mini profile schema, rule id normalization (`r_<hash>`), serialize/parse/migrate, `matchProfile` specificity (exact host, then `www.` of a bare host, then wildcard) |
@@ -177,14 +177,16 @@ AI SDK code, for content scripts that only talk to a backend through a proxy.
   from Biome.
 - TypeScript is `strict` with `noUncheckedIndexedAccess` and `verbatimModuleSyntax` (use
   `import type`). Non-null `!` is allowed in `tests/` and `scripts/` only.
-- Ids are a prefix plus `hashString(...)`: `fd_` descriptors, `r_` rules, `i_` items, `b_` builtins.
+- Ids are a prefix plus `hashString(...)`: `fd_` descriptors, `r_` rules, `b_` builtins; items are `i_` plus
+  `longHash(...)`.
 
 ## Core semantics to keep in mind
 
 - **Selectors.** A container selector is evaluated on the document and may match several
   containers. An item selector is evaluated **relative to each container** (generated ones look
   like `:scope > article.post`), and non-descendants are dropped.
-- **Item ids** (`feed/item-id.ts`) use the canonical permalink (hash removed, query sorted, only the
+- **Item ids** (`feed/item-id.ts`) are `i_` + `longHash(...)`, which starts with the 32-bit hash that ids had
+  before 0.16 (hosts have stored those: never change either part); `shortIds` gives only that part. They use the canonical permalink (hash removed, query sorted, only the
   descriptor's `permalinkParams` kept when set, else `utm_*`/`fbclid`/… removed), else a text hash. An item with no link and less than `minItemTextLength` (10)
   characters is a **placeholder**: it is tracked but not emitted until it fills in. Ids dedupe
   across feeds, re-renders, and ingests.
