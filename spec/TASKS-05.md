@@ -10,7 +10,7 @@ Spec: `spec/SPEC-05.md`. Plan: `spec/PLAN-05.md` (cited by section). Notes: `spe
   - Files: `src/types.ts`, `src/profile/schema.ts`, `tests/unit/profile/name.test.ts`
   - Accept: a named descriptor keeps its name through `createProfile`, `serializeProfile` and `parseProfile`; an empty name is refused; `bun run check` passes.
   - Commit: `feat(profile): a feed descriptor can have a name (T86)`
-- [ ] **T87 — A layer can make its item opaque**
+- [x] **T87 — A layer can make its item opaque**
   - Depends: none
   - Read: PLAN §2, §3
   - Files: `src/overlay/backing.ts`, `src/overlay/item-overlay.ts`, `tests/unit/overlay/item-overlay.test.ts`, `tests/e2e/item-overlay-veil.spec.ts`
