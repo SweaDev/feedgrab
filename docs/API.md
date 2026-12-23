@@ -78,13 +78,14 @@ Bundlers that set the **`feedgrab-proxy-only`** export condition get the same en
 | `suggestPermalinks(items, baseUrl, { reference? })` | core | Rank an item's links (default `items[0]`) as permalink candidates (`{ selector, url, text, score, params }`), checked against the other items. |
 | `suggestPermalinkParams(items, baseUrl, sel?)` | core | Query parameters of the items' permalinks (`{ name, value, coverage, uniqueness }`), to choose `permalinkParams` from. |
 | `canonicalUrl(href, baseUrl, keep?, drop?)` | core | The canonical permalink ids are based on (hash dropped, query sorted, `keep` only, else no tracking or `drop` params), or null. |
-| `itemIdFor(url, { baseUrl?, descriptor?, ignoreParams? })` | core | The id a feed gives an item linking to `url`, under a descriptor's `permalinkParams`/`permalinkIgnore` and your ignored params; `null` for a non-URL. Find a stored item from a link or an open page. |
-| `permalinkId(url)` | core | The item id for a canonical permalink, e.g. to re-key stored items after `permalinkParams`/`permalinkIgnore` change. |
+| `itemIdFor(url, { baseUrl?, descriptor?, ignoreParams?, shortIds? })` | core | The id a feed gives an item linking to `url`, under a descriptor's `permalinkParams`/`permalinkIgnore` and your ignored params; `null` for a non-URL. Find a stored item from a link or an open page. |
+| `permalinkId(url, { shortIds? })` | core | The item id for a canonical permalink, e.g. to re-key stored items after `permalinkParams`/`permalinkIgnore` change. |
+| `shortItemId(id)` | core | The short id (as before 0.16) of the item with this long id. See [Item ids](#item-ids). |
 | `captureSample(doc, descriptor, { items?, maxBytes?, maxText?, reference? })` | core | Small stripped HTML copy of some of a feed's items (default 2, 20 KB) to check edited selectors offline: the reference item (given, else the one `findReferenceItem` picks for the descriptor's `structure`) plus the first ones. |
 | `suggestStructure(items, { reference?, requiredCoverage?, maxParts? })` | core | Parts of a well-formed item (`{ selector, required, label, coverage, text }`), to save as `descriptor.structure` after the user adjusts them. |
 | `matchStructure(item, structure)` | core | `{ ok, missing, optional }`: whether an item has every required part. |
 | `findReferenceItem(items, structure)` | core | Index of the first item with every required part and the most optional ones, or -1. |
-| `checkDescriptor(doc, descriptor, { baseUrl?, builtinExclusions? })` | core | Dry run on a page or saved sample: `{ items, withLink, matchingStructure, kinds, type }`. Read-only. |
+| `checkDescriptor(doc, descriptor, { baseUrl?, builtinExclusions?, shortIds? })` | core | Dry run on a page or saved sample: `{ items, withLink, matchingStructure, kinds, type }`. Read-only. |
 | `generateSelector(el, { root? })` | core | Robust CSS selector for any element: unique in the document, or relative to `root` (`:scope …`, first match is `el`) for permalinks, parts and field rules. |
 | `providerLabel(name)` / `FILE_PROVIDER` | core | A provider's display name (`youtube` → `YouTube`, a registered provider's `label`, else the name); the `provider` of a direct media file. |
 | `CONTENT_KINDS` / `MEDIA_KINDS` / `OVERLAY_ATTR` | core | Every item kind in order; the playable `MediaInfo` kinds; the attribute on every node feedgrab adds (`data-feedgrab-overlay`). |
@@ -110,7 +111,7 @@ Bundlers that set the **`feedgrab-proxy-only`** export condition get the same en
 | `overlayItem(el, { attr?, block? })` | overlay | A host's own shadow-root layer inside an item (`host`, `root`, `sync`, `remove`, `block`, `back`, `filterMedia`): pure CSS, so it covers the item in any layout, scrolls with it, paints above the item's own parts, stays under the page's headers and menus, and ignores the pointer unless `block` is on (then the item can't be hovered or clicked through it, and presses stop at the layer; the host's own controls in it still work). While it is on, the item gets `position: relative` (if static) and `isolation: isolate`, and `display: block` when it is an inline holding blocks (an `<a>` around a card), so the layer covers it in every browser. `back(true)` makes the item opaque in the colour already seen behind it, so a `backdrop-filter` in the layer hides all of it on any page (see Veiling an item). `filterMedia('blur(6px)')` filters only its images, videos and embeds, and `filterMedia(null)` stops. feedgrab never reads it as content. |
 | `DEFAULT_THEME` / `DARK_THEME` / `themeToCss(theme)` | overlay | Light and dark overlay themes, and the `--fd-*` CSS of a theme. |
 | `describePage(doc, url)` | page | An item's own page as `ItemContent` plus `url` (canonical), `siteName` and `oembedUrl`: kind, title, author, date, text, images and playable media from JSON-LD, Open Graph/Twitter cards, page `video`/`audio`/PDF embeds and known providers. A head left over from another page (a single-page app moved on: its URL and title both disagree with the page's) is ignored and `stale: true` is set, so a host can fetch `url` and describe that instead. Never fetches. |
-| `describePageItem(doc, url, { profiles?, ignoreParams? })` | page | The page a host has open as something to keep like a feed item: `role` (`feed` when a feed of the matching profile shows items there, `item` for a page of one item on a host with profiles, else `page`), `id` and `ids` (the `FeedItem.id`s the host's feeds would give a link to it, per descriptor permalink rules, for matching stored items), the canonical `url`, `feed` (descriptor, type, item count) and `content` (`describePage`). Read-only; never fetches. |
+| `describePageItem(doc, url, { profiles?, ignoreParams?, shortIds? })` | page | The page a host has open as something to keep like a feed item: `role` (`feed` when a feed of the matching profile shows items there, `item` for a page of one item on a host with profiles, else `page`), `id` and `ids` (the `FeedItem.id`s the host's feeds would give a link to it, per descriptor permalink rules, for matching stored items), the canonical `url`, `feed` (descriptor, type, item count) and `content` (`describePage`). Read-only; never fetches. |
 | `extractArticle(doc)` | article | The main article (`{ title, byline, siteName, html, text, excerpt, publishedAt }`) via Readability on a copy, or null. `html` is not sanitized. |
 | `parseHtml(html, url?)` / `disposeDocument(doc)` | server | Parse HTML with happy-dom (no scripts, no resource loading). |
 | `handleLlmRequest(req, model, opts?)` | llm | Host-side handler for proxied requests. |
@@ -118,6 +119,19 @@ Bundlers that set the **`feedgrab-proxy-only`** export condition get the same en
 | `createModel(config, providers)` / `createModelFromEnv(providers, env?)` | llm | Build a `LanguageModel` from config (providers injected). |
 | `readEnvConfig(env?)` | llm | Read `FD_LLM_*`; `null` when no model is set. |
 | `allProviders` | llm/providers | Factories for ollama, openai, openrouter, gemini. |
+
+## Item ids
+
+`FeedItem.id` is a hash of the item's canonical permalink, or of its text when it has no link. It is
+the same on every visit, so you can store it. Since 0.16 it has 96 bits (`i_` and 21 characters);
+before, it had 32 (`i_` and 7 characters), short enough for two posts of a large library to share one.
+
+A long id starts with the short id of the same item. If you stored short ids:
+
+- pass `shortIds: true` wherever you get an id (`openFeed`, `checkDescriptor`, `itemIdFor`,
+  `permalinkId`, `describePageItem`) to go on as before; or
+- move to long ids: `permalinkId(url)` gives the new id of an item stored with its permalink, and
+  `shortItemId(item.id)` finds the ones stored without, the next time a feed shows them.
 
 ## Overlay theming
 
