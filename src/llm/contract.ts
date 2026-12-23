@@ -1,5 +1,9 @@
 import { z } from 'zod/mini';
 import { FeedgrabError } from '../errors';
+import { CONTENT_KINDS, FIELD_NAMES } from '../vocabulary';
+
+/** The attributes an LLM may locate: all but `html`, which the heuristics clean themselves. */
+const LLM_FIELDS = FIELD_NAMES.filter((f) => f !== 'html');
 
 const index = () => z.int().check(z.gte(0));
 const confidence = () => z.number().check(z.gte(0), z.lte(1));
@@ -56,24 +60,9 @@ export const DetectResponseSchema = z.object({
       exclusions: z.array(z.object({ selector: z.string(), scope: z.enum(['item', 'part']) })),
       confidence: confidence(),
       /** What the feed holds: one kind, or `mixed`. */
-      contentType: z.optional(z.enum(['post', 'image', 'video', 'audio', 'pdf', 'mixed'])),
+      contentType: z.optional(z.enum([...CONTENT_KINDS, 'mixed'])),
       /** CSS selectors relative to an item for its attributes (title, author, mediaUrl, …). */
-      fields: z.optional(
-        z.partialRecord(
-          z.enum([
-            'title',
-            'text',
-            'author',
-            'publishedAt',
-            'image',
-            'mediaUrl',
-            'embedUrl',
-            'poster',
-            'duration',
-          ]),
-          z.string(),
-        ),
-      ),
+      fields: z.optional(z.partialRecord(z.enum(LLM_FIELDS), z.string())),
     }),
   ),
 });
