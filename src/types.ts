@@ -1,6 +1,7 @@
 import type { LanguageModel } from 'ai';
 import type { FeedgrabError } from './errors';
 import type { LlmProxyFn } from './llm/contract';
+import type { CONTENT_KINDS, FIELD_NAMES } from './vocabulary';
 
 export type { LlmProxyFn } from './llm/contract';
 
@@ -77,23 +78,13 @@ export type FeedDescriptor = {
 };
 
 /** Kind of content an item holds. `post` covers any text-first entry (article, status, product). */
-export type ContentKind = 'post' | 'image' | 'video' | 'audio' | 'pdf';
+export type ContentKind = (typeof CONTENT_KINDS)[number];
 
 /** Content type of a whole feed: one kind, or `mixed` when no kind dominates. */
 export type FeedContentType = ContentKind | 'mixed';
 
 /** An item attribute that a field rule can locate. */
-export type FieldName =
-  | 'title'
-  | 'text'
-  | 'html'
-  | 'author'
-  | 'publishedAt'
-  | 'image'
-  | 'mediaUrl'
-  | 'embedUrl'
-  | 'poster'
-  | 'duration';
+export type FieldName = (typeof FIELD_NAMES)[number];
 
 /**
  * Where to read one item attribute: an element relative to the item, and its text, its HTML or
