@@ -16,7 +16,7 @@ Spec: `spec/SPEC-05.md`. Plan: `spec/PLAN-05.md` (cited by section). Notes: `spe
   - Files: `src/overlay/backing.ts`, `src/overlay/item-overlay.ts`, `tests/unit/overlay/item-overlay.test.ts`, `tests/e2e/item-overlay-veil.spec.ts`
   - Accept: with every backdrop-root trigger, a `backdrop-filter` layer with `back(true)` leaves no sharp text, also in `display: contents` and absolutely positioned layouts, and nothing moves; `remove()` restores the inline style; Chromium and Firefox e2e pass.
   - Commit: `feat(overlay): a layer can make its item opaque, so a backdrop filter hides all of it (T87)`
-- [ ] **T88 — A layer can filter only the item's media**
+- [x] **T88 — A layer can filter only the item's media**
   - Depends: T87
   - Read: PLAN §3
   - Files: `src/overlay/media-filter.ts`, `src/overlay/item-overlay.ts`, `tests/unit/overlay/item-overlay.test.ts`, `tests/e2e/item-overlay-veil.spec.ts`
