@@ -1,10 +1,10 @@
 # AGENTS.md
 
 Guide for coding agents working in this repo. Read it before you start; it's meant to save you from
-re-reading the whole codebase. For the details behind it, see the current spec set: `spec/SPEC-05.md`
-(requirements), `spec/PLAN-05.md` (design), `spec/TASKS-05.md` and `spec/NOTES-05.md` (places where
-the code intentionally differs from the plan). v1, 02 and 03 are in the `-01`, `-02` and `-03` files. `README.md` is the
-user-facing overview; the full API is in `docs/API.md` and LLM setup in `docs/LLM.md`. Keep the
+re-reading the whole codebase. For the details behind it, see the current spec set: `spec/SPEC-06.md`
+(requirements), `spec/PLAN-06.md` (design), `spec/TASKS-06.md` and `spec/NOTES-06.md` (places where
+the code intentionally differs from the plan). Finished sets are in the `-01` to `-05` files.
+`README.md` is the user-facing overview; the full API is in `docs/API.md` and LLM setup in `docs/LLM.md`. Keep the
 README short (pitch, picture, a tour, install, links) and put detail in `docs/`.
 
 ## Working with the user
@@ -67,7 +67,9 @@ content script, headless browser (injected IIFE bundle), and server (Bun/Node + 
 (tasks T01–T40 in `spec/TASKS-01.md`) is complete. The 02 spec (T41–T56) makes it **semantic**: it
 reports what kind of content a feed and each item hold, and collects their typed attributes. The 03
 spec (T57–T64) describes the page a host has open as a feed, an item of a feed or a plain page. The 04
-spec (T65–T84) fixes what an audit found, makes public the rules hosts had copied, and tidies the docs.
+spec (T65–T85) fixes what an audit found, makes public the rules hosts had copied, and tidies the docs. The 05
+spec (T86–T89) lets a layer hide a whole item or only its media, and gives feeds a name. The 06 spec (T90–T98)
+keeps each rule in one place, hardens the LLM prompts and CI, and makes item ids longer.
 
 ## Commands
 
@@ -81,7 +83,7 @@ spec (T65–T84) fixes what an audit found, makes public the rules hosts had cop
 | `bun run scripts/check-size.ts` | IIFE must be ≤ 125 KB and contain no noncharacters or lone surrogates |
 | `bun run test:e2e` | Build + scenario bundle + Playwright (chromium, firefox, extension projects) |
 | `bun run test:e2e:ext` | Extension smoke test only (Chromium) |
-| `bun run smoke:node` | Build, then import `dist/` under Node ≥ 20 |
+| `bun run smoke:node` | Build, then import `dist/` under Node ≥ 22 |
 | `bun run test:live` | Real-LLM tests; skipped unless `FD_LLM_MODEL` is set |
 | `bun run --filter feedgrab-example-extension build` / `build:firefox` | Example WXT extension (run the root `build` first, because it consumes `dist/`) |
 | `bun run check:all` | Everything above that CI runs |
@@ -98,8 +100,8 @@ Layers: imports point **downward only**, with no cycles (PLAN §3.2).
 
 | Layer | Modules | Responsibility |
 |---|---|---|
-| L0 | `types.ts`, `errors.ts`, `env/{dom,hash,num,text,timers}.ts` | All public types; `FeedgrabError` + `ErrorCode` + `parseUrl`; `getWindow`, `hasLayout`, `isElement`, `OVERLAY_ATTR`, `childPosition`; FNV-1a `hashString`; `round4`; `normalizeText`/`cleanText`; stubbable `timers` |
-| L1 | `selector/{evaluate,match,generate,xpath,attrs}.ts` | CSS/XPath evaluation, `validateSelector`/`matchSelector`, deterministic in-house selector generation (no finder library), XPath engine registry, naming attributes, quoting and `HEADING` |
+| L0 | `types.ts`, `vocabulary.ts`, `errors.ts`, `env/{dom,hash,num,text,timers}.ts` | All public types; the lists of content kinds and field names; `FeedgrabError` + `ErrorCode` + `parseUrl`; `getWindow`, `hasLayout`, `isElement`, `OVERLAY_ATTR`, `childPosition`; FNV-1a `hashString`; `round4`; `normalizeText`/`cleanText`; stubbable `timers` |
+| L1 | `selector/{evaluate,match,generate,xpath,attrs}.ts` | CSS/XPath evaluation (`queryAll`/`queryFirst` for selectors that may be invalid), `validateSelector`/`matchSelector`, deterministic in-house selector generation (no finder library), XPath engine registry, naming attributes, `css`, quoting and `HEADING` |
 | L1 | `signature/{classes,signature}.ts` | Stable-class filter (rejects hashed/Tailwind/state classes), `sigL1`/`sigL2`, "same kind" |
 | L1 | `profile/{schema,normalize,migrate,profile,match}.ts` | zod/mini profile schema, rule id normalization (`r_<hash>`), serialize/parse/migrate, `matchProfile` specificity (exact host, then `www.` of a bare host, then wildcard) |
 | L1 | `llm/{contract,proxy}.ts` | Request/response zod schemas, `parseLlmRequest`, `createLlmProxy`, `isLanguageModel` |
@@ -159,7 +161,7 @@ AI SDK code, for content scripts that only talk to a backend through a proxy.
   - only `server/parse.ts` imports `happy-dom` / `xpath` (the `./server` entry);
   - only `llm/providers.ts` statically imports the provider packages.
 - **zod: always `import { z } from 'zod/mini'`**, never full `zod`. Full zod pushes the IIFE over
-  the 125 KB budget (it adds about 65 KB; the IIFE is about 119 KB with `zod/mini`).
+  the 125 KB budget (it adds about 65 KB; the IIFE is about 121 KB with `zod/mini`).
 - **No raw noncharacters (U+FFFF etc.) in source regexes.** The minifier emits them raw, and
   Chrome then rejects the content script as non-UTF-8. Use code-unit checks.
   `tests/unit/bundle-encoding.test.ts` guards this.
@@ -232,13 +234,13 @@ AI SDK code, for content scripts that only talk to a backend through a proxy.
 - Never weaken a test or relax a threshold to make it pass. Heuristic tuning goes only through the
   constants in `detect/score.ts`, and must be logged.
 - Changing the public API? Update `src/index.ts` (or the relevant entry), `tests/unit/api.test.ts`
-  (which asserts the export list), the API table in `docs/API.md`, and the Public API section of the current plan (`spec/PLAN-05.md`).
+  (which asserts the export list), the API table in `docs/API.md`, and the Public API section of the current plan (`spec/PLAN-06.md`).
 
 ## Spec and decision log
 
-- The current design is `spec/PLAN-05.md` (earlier: `spec/PLAN-01.md` to `spec/PLAN-04.md`). When the
+- The current design is `spec/PLAN-06.md` (earlier: `spec/PLAN-01.md` to `spec/PLAN-05.md`). When the
   code must deviate, append `- T<nn>|<topic>: <decision> — <reason>` to the current NOTES file
-  (`spec/NOTES-05.md`),
+  (`spec/NOTES-06.md`),
   and update SPEC/PLAN if the deviation changes documented behaviour. Finished spec sets are frozen;
   their line references no longer constrain edits.
 - New work that is planned as tasks follows the TASKS format: Depends / Read / Files / Do / Accept /
@@ -271,7 +273,7 @@ AI SDK code, for content scripts that only talk to a backend through a proxy.
 - **Work in tag-sized slices.** A single bug fix is one tag. A large feature is several smaller
   tags, each a reviewable step. For each slice:
   1. make the changes;
-  2. get every check green;
+  2. get every check green, and look at `bun audit`: take fixes within the version ranges;
   3. commit the files in review order;
   4. bump the version (below), as its own commits;
   5. create a signed annotated tag: `git tag -a v<version> -m "<what it adds>"`;
@@ -296,7 +298,9 @@ AI SDK code, for content scripts that only talk to a backend through a proxy.
 - **CI runs per tag, not per commit.** Pushing a `vX.Y.Z` tag that matches `package.json`
   `version` runs `.github/workflows/release.yml`: full CI (`ci.yml` via `workflow_call`), then
   `npm pack`, and the tarball is attached to a GitHub release. `ci.yml` has no push or
-  pull-request trigger (only `workflow_call` and a manual `workflow_dispatch`). Don't add
+  pull-request trigger (only `workflow_call` and a manual `workflow_dispatch`). Workflows can only read by default. Only
+  `publish` in `release.yml` can write, and it runs no code of the project or its dependencies; keep
+  it so, and pin third-party actions to a commit. Don't add
   workflows that run on every push. Releases are not on npm.
 - **Versions:** a minor bump for a feature slice, a patch for a fix. When you bump `version`, also
   update `VERSION` in `src/index.ts` (`tests/unit/api.test.ts` checks it matches), the expected
@@ -307,7 +311,7 @@ AI SDK code, for content scripts that only talk to a backend through a proxy.
 - The example extension resolves `feedgrab` from the workspace's built `dist/`, so run
   `bun run build` first. Its content script bundles the lazy `run-model` chunk anyway (Vite inlines
   dynamic imports), which is accepted for the example.
-- Chromium (Playwright 1.64) ignores `--load-extension`. `tests/e2e/extension.spec.ts` loads the
+- Chromium (Playwright 1.64 and later) ignores `--load-extension`. `tests/e2e/extension.spec.ts` loads the
   unpacked extension via CDP `Extensions.loadUnpacked`, with `--enable-unsafe-extension-debugging`.
 - Playwright browsers may need `bunx playwright install --with-deps chromium firefox`.
 - The AI SDK is v7: use `generateText({ output: Output.object({ schema }) })` with `instructions`,
