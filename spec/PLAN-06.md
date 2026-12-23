@@ -15,7 +15,7 @@ Spec: `spec/SPEC-06.md`. Tasks: `spec/TASKS-06.md`. Notes: `spec/NOTES-06.md`. E
 - `ci.yml` and `release.yml`: `permissions: contents: read`. `ci.yml` runs the Node smoke test on 22 and 24. `release.yml` has a `pack` job (read) that builds and uploads the tarball, and a `publish` job (write) that downloads it and creates the release, without a checkout or an install. Third-party actions are pinned to a commit.
 
 ## 4. Long ids (v0.16.0)
-- `env/hash.ts`: `longHash(str)` = `hashString(str)` (FNV-1a 32, 7 characters) followed by a second, independent 64-bit hash in base 36 (13 characters).
+- `env/hash.ts`: `longHash(str)` = `hashString(str)` (FNV-1a 32, 7 characters) followed by a second, differently mixed hash (cyrb, 2 × 32 bits, 14 characters).
 - `feed/item-id.ts`: `permalinkId`, `itemIdFor` and `itemIdentity` give `i_` + `longHash`; with `shortIds`, `i_` + `hashString`. `shortItemId(id)` cuts any item id to its short form.
 - `shortIds?: boolean` on `FeedOptions`, `checkDescriptor`, `itemIdFor`, `permalinkId` and `PageItemOptions`.
 - Descriptor and rule ids (`fd_`, `r_`) stay short: they are unique among a handful.
